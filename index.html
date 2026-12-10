@@ -107,6 +107,59 @@
       z-index: 25;
     }
 
+    /* 偶活卡片掃描浮現與點選收回動畫 */
+    @keyframes aikatsuCardSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(58px) scale(0.84) rotate(-3deg);
+        filter: drop-shadow(0 0 0 rgba(255, 105, 180, 0));
+      }
+      65% {
+        opacity: 1;
+        transform: translateY(-6px) scale(1.03) rotate(1deg);
+        filter: drop-shadow(0 12px 24px rgba(236, 72, 153, 0.45));
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+        filter: drop-shadow(0 14px 26px rgba(236, 72, 153, 0.35));
+      }
+    }
+
+    @keyframes aikatsuCardDismiss {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-28px) scale(0.9);
+      }
+    }
+
+    @keyframes cardShineSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+      35% { opacity: 0.75; }
+      100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+    }
+
+    .card-reveal-enter {
+      animation: aikatsuCardSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .card-reveal-exit {
+      animation: aikatsuCardDismiss 0.28s ease-in forwards;
+    }
+
+    .card-shine-bar {
+      position: absolute;
+      inset: 0;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+      pointer-events: none;
+      animation: cardShineSweep 1.6s ease-in-out infinite;
+    }
+
     /* 卡片光澤質感 */
     .aikatsu-card {
       background: linear-gradient(145deg, #ffffff 0%, #fff0f7 100%);
@@ -205,6 +258,17 @@
 
         <!-- 舞台底部地台光圈 -->
         <div class="absolute bottom-3 w-48 h-6 rounded-full bg-gradient-to-r from-transparent via-pink-300/60 to-transparent blur-xs pointer-events-none"></div>
+
+        <!-- 掃描完成後浮現的偶像卡片展示層 (點擊卡片或按鈕後才回到換裝素體畫面) -->
+        <div id="scannedCardOverlay" onclick="confirmScannedCardAndDressUp()" class="hidden absolute inset-0 bg-pink-950/35 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center p-4 cursor-pointer select-none">
+          <div id="scannedCardVisual" class="relative w-44 rounded-2xl overflow-hidden border-[3px] border-amber-200 bg-gradient-to-b from-amber-100 via-pink-50 to-rose-100 shadow-2xl">
+            <div class="card-shine-bar"></div>
+            <img id="scannedCardArtImg" alt="掃描卡片圖面" class="w-full h-60 object-cover block" />
+          </div>
+          <div class="mt-3 bg-white/95 text-pink-600 font-black text-xs px-4 py-1.5 rounded-full shadow-md border border-pink-200 animate-bounce">
+            ✨ 點一下卡片進行換裝！
+          </div>
+        </div>
 
         <!-- 位置微調折疊按鈕 -->
         <button onclick="toggleAdjustPanel()" class="absolute bottom-2.5 right-2.5 bg-white/90 hover:bg-white text-pink-600 border border-pink-200 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-20 flex items-center gap-1">
@@ -349,7 +413,8 @@
       soundEnabled: true,
       equippedCode: null,
       scannerRunning: false,
-      html5QrCode: null
+      html5QrCode: null,
+      pendingCardItem: null
     };
 
     const clothesDatabase = {
@@ -360,6 +425,7 @@
         type: "top",
         rarity: "N",
         img: "15_02-01.PNG",
+        cardImg: "15_02-01_card.PNG",
         unlocked: true
       }
     };
@@ -468,6 +534,94 @@
     // =========================================================================
     // 3. 換裝特效、卡冊渲染與重置
     // =========================================================================
+    function buildFallbackCardDataUrl(item) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 500;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 360, 500);
+      grad.addColorStop(0, "#fff3b0");
+      grad.addColorStop(0.5, "#ffe5f1");
+      grad.addColorStop(1, "#ffd1e6");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 360, 500);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, 332, 472);
+
+      ctx.fillStyle = "#ec4899";
+      ctx.fillRect(28, 28, 304, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`AIKATSU! CARD  ${item.cardNo || item.code}`, 180, 57);
+
+      ctx.fillStyle = "#be185d";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(item.name || item.code, 180, 435);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function loadCardArtForOverlay(item) {
+      return new Promise((resolve) => {
+        const candidates = [item.cardImg, `${item.cardNo}.PNG`, `${item.cardNo}.png`].filter(Boolean);
+        let idx = 0;
+
+        const tryNext = () => {
+          if (idx >= candidates.length) {
+            resolve(buildFallbackCardDataUrl(item));
+            return;
+          }
+          const src = candidates[idx++];
+          const testImg = new Image();
+          testImg.onload = () => resolve(src);
+          testImg.onerror = tryNext;
+          testImg.src = src;
+        };
+
+        tryNext();
+      });
+    }
+
+    async function showScannedCardStage(item) {
+      state.pendingCardItem = item;
+      const overlay = document.getElementById("scannedCardOverlay");
+      const visual = document.getElementById("scannedCardVisual");
+      const artImg = document.getElementById("scannedCardArtImg");
+      if (!overlay || !visual || !artImg) {
+        equipClothingItem(item, true);
+        return;
+      }
+
+      artImg.src = await loadCardArtForOverlay(item);
+      overlay.classList.remove("hidden");
+      visual.classList.remove("card-reveal-exit", "card-reveal-enter");
+      void visual.offsetWidth;
+      visual.classList.add("card-reveal-enter");
+      playEquipSound();
+    }
+
+    function confirmScannedCardAndDressUp() {
+      const item = state.pendingCardItem;
+      const overlay = document.getElementById("scannedCardOverlay");
+      const visual = document.getElementById("scannedCardVisual");
+      if (!item || !overlay || !visual || overlay.classList.contains("hidden")) return;
+
+      state.pendingCardItem = null;
+      visual.classList.remove("card-reveal-enter");
+      visual.classList.add("card-reveal-exit");
+
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        visual.classList.remove("card-reveal-exit");
+        equipClothingItem(item, true);
+        showToast(`已穿上「${item.name}」(${item.code})！`, "success");
+      }, 260);
+    }
+
     function triggerEquipSparkles() {
       const fx = document.getElementById("fxContainer");
       if (!fx) return;
@@ -590,8 +744,8 @@
       if (codeEl) codeEl.textContent = `截取識別碼：${code || "—"}`;
 
       if (code && clothesDatabase[code]) {
-        equipClothingItem(clothesDatabase[code], true);
-        showToast(`辨識成功！穿上「${clothesDatabase[code].name}」(${code})`, "success");
+        showScannedCardStage(clothesDatabase[code]);
+        showToast(`辨識成功！獲得「${clothesDatabase[code].name}」卡片，點一下卡片換裝`, "success");
       } else {
         playErrorSound();
         showToast(`掃描到識別碼「${code || text}」，但衣櫃中尚無此服裝資料`, "warning");
