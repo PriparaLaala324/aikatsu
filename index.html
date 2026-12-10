@@ -651,6 +651,23 @@
       processScannedQrText(decodedText);
     }
 
+    async function stopCameraScanner() {
+      const scanner = state.html5QrCode;
+      state.html5QrCode = null;
+      const wasRunning = state.scannerRunning;
+      state.scannerRunning = false;
+
+      if (!scanner) return;
+      try {
+        if (wasRunning) {
+          await scanner.stop();
+        }
+      } catch (e) {}
+      try {
+        await scanner.clear();
+      } catch (e) {}
+    }
+
     async function toggleCameraScanner() {
       const wrapper = document.getElementById("scannerWrapper");
       const btnText = document.getElementById("cameraBtnText");
@@ -671,65 +688,64 @@
           throw new Error("Html5Qrcode 未載入，請檢查網路");
         }
 
-        // 每次開啟前先確保乾淨實例，避免上次失敗殘留狀態
-        if (state.html5QrCode) {
-          try { await state.html5QrCode.stop(); } catch (e) {}
-          try { await state.html5QrCode.clear(); } catch (e) {}
-          state.html5QrCode = null;
-        }
+        await stopCameraScanner();
 
-        state.html5QrCode = new Html5Qrcode("qrReader");
+        const scanner = new Html5Qrcode("qrReader");
+        state.html5QrCode = scanner;
 
-        await state.html5QrCode.start(
+        await scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 200, height: 200 } },
+          {
+            fps: 15,
+            qrbox: { width: 220, height: 220 },
+            // 1. 要求高解析度，讓遠一點拍也看得清楚條碼細節
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          },
           handleCameraDecoded,
           () => {}
         );
 
         state.scannerRunning = true;
         showToast("相機已開啟！", "success");
+
+        // 2. 相機啟動後，嘗試開啟「連續自動對焦」與「適度放大（Zoom）」
+        setTimeout(() => {
+          try {
+            const videoTrack = document.querySelector("#qrReader video")?.srcObject?.getVideoTracks()[0];
+            if (videoTrack && typeof videoTrack.getCapabilities === "function") {
+              const capabilities = videoTrack.getCapabilities();
+              const advancedConstraints = {};
+
+              // 如果手機支援連續自動對焦，嘗試開啟
+              if (Array.isArray(capabilities.focusMode) && capabilities.focusMode.includes("continuous")) {
+                advancedConstraints.focusMode = "continuous";
+              }
+
+              // 如果手機支援變焦，自動放大最多 1.8 倍（讓卡片不用貼太近）
+              if (capabilities.zoom && typeof capabilities.zoom.max === "number") {
+                const targetZoom = Math.min(1.8, capabilities.zoom.max);
+                const minZoom = typeof capabilities.zoom.min === "number" ? capabilities.zoom.min : 1;
+                advancedConstraints.zoom = Math.max(minZoom, targetZoom);
+              }
+
+              if (Object.keys(advancedConstraints).length > 0 && typeof videoTrack.applyConstraints === "function") {
+                videoTrack.applyConstraints({ advanced: [advancedConstraints] }).catch(() => {});
+              }
+            }
+          } catch (e) {}
+        }, 500);
       } catch (err) {
+        await stopCameraScanner();
         wrapper.classList.add("hidden");
         btnText.textContent = "開啟即時掃描";
-        state.scannerRunning = false;
         const errName = (err && err.name) ? err.name : "Error";
         const errMsg = (err && err.message) ? err.message : String(err || "未知錯誤");
         showToast(`開啟失敗 [${errName}]: ${errMsg}`, "error");
       }
-    }
-
-    async function stopCameraScanner() {
-      if (state.html5QrCode) {
-        try {
-          if (state.scannerRunning) {
-            await state.html5QrCode.stop();
-          }
-        } catch (e) {}
-        try {
-          await state.html5QrCode.clear();
-        } catch (e) {}
-        state.html5QrCode = null;
-        state.scannerRunning = false;
-      }
-    }
-
-    function setPreviewZoom(zoom) {
-      const readerEl = document.getElementById("qrReader");
-      if (readerEl) {
-        readerEl.style.transform = zoom === 1 ? "none" : `scale(${zoom})`;
-        readerEl.style.transformOrigin = "center center";
-      }
-      const map = { 1: "zoomBtn1", 1.5: "zoomBtn15", 2: "zoomBtn2" };
-      Object.entries(map).forEach(([val, id]) => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        if (Number(val) === zoom) {
-          btn.className = "bg-pink-500 text-white font-bold px-2 py-0.5 rounded-md";
-        } else {
-          btn.className = "bg-white/15 hover:bg-white/25 text-white font-bold px-2 py-0.5 rounded-md";
-        }
-      });
     }
 
     // =========================================================================
