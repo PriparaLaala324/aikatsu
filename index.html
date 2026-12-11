@@ -108,14 +108,14 @@
       z-index: 25;
     }
 
-    /* 偶活卡片掃描浮現與點選收回動畫 (從舞台最底下滑上來) */
+    /* 偶活卡片掃描浮現與點選收回動畫 */
     @keyframes aikatsuCardSlideIn {
       0% {
         opacity: 0;
-        transform: translateY(135%) scale(0.92);
+        transform: translateY(140%) scale(0.92);
         filter: drop-shadow(0 0 0 rgba(255, 105, 180, 0));
       }
-      72% {
+      70% {
         opacity: 1;
         transform: translateY(-6px) scale(1.02);
         filter: drop-shadow(0 12px 24px rgba(236, 72, 153, 0.45));
@@ -249,13 +249,13 @@
         <!-- 特效容器 -->
         <div id="fxContainer" class="absolute inset-0 pointer-events-none overflow-hidden z-25"></div>
 
-        <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 -> 素體 -> 前衣襬) -->
+        <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 z-0 -> 素體 z-10 -> 前衣襬 z-20) -->
         <div id="characterStage" class="relative w-full h-full flex items-center justify-center select-none">
-          <!-- 圖層 0: 去背後的後衣襬 / 下層圖層 (墊在素體後方) -->
+          <!-- 圖層 1: 去背後的後衣襬 (15_02-01_back.PNG，位於素體後方) -->
           <img id="backClothLayer" alt="後衣襬圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-0" />
-          <!-- 圖層 1: 去背後的素體 -->
+          <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
           <img id="baseBodyLayer" alt="偶像素體" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
-          <!-- 圖層 2: 去背後的 15 02-01 上衣 / 前衣襬 (與素體同尺寸畫布，直接精準疊合) -->
+          <!-- 圖層 3: 去背後的 15_02-01.PNG 上衣 (位於素體前方，與素體同尺寸畫布精準疊合) -->
           <img id="topClothLayer" alt="上衣圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-20" />
         </div>
 
@@ -449,53 +449,53 @@
           testImg.crossOrigin = "anonymous";
           testImg.onload = () => resolve(src);
           testImg.onerror = tryNext;
+    const state = {
+      soundEnabled: true,
+      equippedCode: null,
+      scannerRunning: false,
+      html5QrCode: null,
+      pendingCardItem: null
+    };
+
+    // 直接對應根目錄檔名：15_02-01_back.PNG、15_02-01.PNG、素體.PNG、15_02-01_card.PNG
+    const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
+
+    const clothesDatabase = {
+      H009: {
+        code: "H009",
+        cardNo: "15 02-01",
+        name: "粉紅國王老鼠夾克",
+        type: "top",
+        rarity: "N",
+        img: "15_02-01.PNG",
+        backImg: "15_02-01_back.PNG",
+        cardImg: "15_02-01_card.PNG",
+        imgCandidates: ["15_02-01.PNG", "15_02-01.png", "15_02-01.JPG", "15_02-01.jpg"],
+        backImgCandidates: ["15_02-01_back.PNG", "15_02-01_back.png", "15_02-01_back.JPG", "15_02-01_back.jpg"],
+        cardImgCandidates: ["15_02-01_card.PNG", "15_02-01_card.png", "15_02-01_card.JPG", "15_02-01_card.jpg"],
+        unlocked: true
+      }
+    };
+
+    // 依序嘗試載入候選圖片路徑，全部找不到才走 fallback
+    function resolveFirstAvailableImage(candidates, fallbackSrc = null) {
+      const list = [...new Set((candidates || []).filter(Boolean))];
+      return new Promise((resolve) => {
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= list.length) {
+            resolve(fallbackSrc);
+            return;
+          }
+          const src = list[idx++];
+          const testImg = new Image();
+          testImg.crossOrigin = "anonymous";
+          testImg.onload = () => resolve(src);
+          testImg.onerror = tryNext;
           testImg.src = src;
         };
         tryNext();
       });
-    }
-
-    // 產生前衣襬 (主衣服) 候選路徑：15_02-01.PNG / .jpg / 15 02-01.PNG ...
-    function buildClothImageCandidates(item) {
-      const base = item.baseName || String(item.cardNo || item.code).replace(/\s+/g, "_");
-      const altSpace = base.replace(/_/g, " ");
-      const paths = [];
-      if (item.img && item.img.startsWith("data:")) paths.push(item.img);
-      paths.push(...buildRootFileCandidates([
-        base,
-        altSpace,
-        `${base}_front`,
-        `${altSpace}_front`
-      ]));
-      return paths;
-    }
-
-    // 產生後衣襬候選路徑：15_02-01_back.PNG / .jpg / 15 02-01_back.PNG ...
-    function buildBackClothImageCandidates(item) {
-      const base = item.baseName || String(item.cardNo || item.code).replace(/\s+/g, "_");
-      const altSpace = base.replace(/_/g, " ");
-      const paths = [];
-      if (item.backImg && item.backImg.startsWith("data:")) paths.push(item.backImg);
-      paths.push(...buildRootFileCandidates([
-        `${base}_back`,
-        `${altSpace}_back`
-      ]));
-      return paths;
-    }
-
-    // 產生卡片圖候選路徑：15_02-01_card.PNG / .jpg / 15 02-01_card.PNG ...
-    function buildCardImageCandidates(item) {
-      const base = item.baseName || String(item.cardNo || item.code).replace(/\s+/g, "_");
-      const altSpace = base.replace(/_/g, " ");
-      const paths = [];
-      if (item.cardImg && item.cardImg.startsWith("data:")) paths.push(item.cardImg);
-      paths.push(...buildRootFileCandidates([
-        `${base}_card`,
-        `${altSpace}_card`,
-        base,
-        altSpace
-      ]));
-      return paths;
     }
 
     let audioCtx = null;
@@ -604,13 +604,16 @@
 
     async function initStageAssets() {
       const bodyEl = document.getElementById("baseBodyLayer");
-      const bodySrc = await resolveFirstAvailableImage(buildRootFileCandidates(["素體"]), "素體.PNG");
-      const cleanBody = await removeBlackBackgroundFromImage(bodySrc, 28);
-      bodyEl.src = cleanBody;
+      const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
+      bodyEl.src = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
 
       const topItem = clothesDatabase.H009;
       if (topItem) {
-        await ensureItemAssetsLoaded(topItem);
+        const resolvedClothSrc = await resolveFirstAvailableImage(topItem.imgCandidates, topItem.img);
+        topItem.img = await removeBlackBackgroundFromImage(resolvedClothSrc, 28);
+
+        const resolvedBackSrc = await resolveFirstAvailableImage(topItem.backImgCandidates, topItem.backImg);
+        topItem.backImg = await removeBlackBackgroundFromImage(resolvedBackSrc, 28);
       }
       renderClosetGrid();
     }
@@ -650,12 +653,7 @@
     }
 
     async function loadCardArtForOverlay(item) {
-      const base = item.baseName || String(item.cardNo || item.code).replace(/\s+/g, "_");
-      const candidates = [
-        item.cardImg,
-        ...buildRootFileCandidates(`${base}_card`),
-        ...buildRootFileCandidates(base)
-      ];
+      const candidates = item.cardImgCandidates || [item.cardImg];
       const foundSrc = await resolveFirstAvailableImage(candidates, null);
       return foundSrc || buildFallbackCardDataUrl(item);
     }
@@ -721,6 +719,12 @@
 
       // 先處理後衣襬 (墊在素體後方 z-0)
       if (backLayer) {
+    function equipClothingItem(item, playFx = true) {
+      const backLayer = document.getElementById("backClothLayer");
+      const topLayer = document.getElementById("topClothLayer");
+      const badge = document.getElementById("equippedBadge");
+
+      if (backLayer) {
         if (item.backImg) {
           backLayer.src = item.backImg;
           backLayer.classList.remove("hidden");
@@ -733,17 +737,11 @@
         }
       }
 
-      // 再處理前衣襬 / 上衣主圖 (疊在素體前方 z-20)
-      if (item.img) {
-        topLayer.src = item.img;
-        topLayer.classList.remove("hidden");
-        topLayer.classList.remove("equip-animate");
-        void topLayer.offsetWidth;
-        topLayer.classList.add("equip-animate");
-      } else {
-        topLayer.classList.add("hidden");
-        showToast(`找不到「${item.baseName || item.code}」的衣服圖檔，請確認檔案是否已上傳至根目錄`, "warning");
-      }
+      topLayer.src = item.img;
+      topLayer.classList.remove("hidden");
+      topLayer.classList.remove("equip-animate");
+      void topLayer.offsetWidth;
+      topLayer.classList.add("equip-animate");
 
       state.equippedCode = item.code;
       if (badge) {
@@ -1061,11 +1059,11 @@
       document.getElementById("valY").textContent = y;
       document.getElementById("valScale").textContent = scale;
 
-      const transformStr = `translate(${x}px, ${y}px) scale(${scale / 100})`;
+      const transformVal = `translate(${x}px, ${y}px) scale(${scale / 100})`;
       const backLayer = document.getElementById("backClothLayer");
       const topLayer = document.getElementById("topClothLayer");
-      if (backLayer) backLayer.style.transform = transformStr;
-      if (topLayer) topLayer.style.transform = transformStr;
+      if (backLayer) backLayer.style.transform = transformVal;
+      if (topLayer) topLayer.style.transform = transformVal;
     }
 
     function resetTransform() {
@@ -1119,3 +1117,4 @@
   </script>
 </body>
 </html>
+      
