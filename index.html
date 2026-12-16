@@ -234,8 +234,10 @@
           <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
           <img id="baseBodyLayer" alt="偶像素體" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
           <!-- 圖層 3: 去背後的服裝圖層 (位於素體前方，與素體同尺寸畫布精準疊合) -->
-          <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-20" />
-          <img id="topClothLayer" alt="服裝圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-20" />
+          <div id="frontClothContainer" class="absolute inset-0 w-full h-full pointer-events-none z-20 transition-transform duration-150">
+            <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
+            <img id="topClothLayer" alt="服裝圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
+          </div>
         </div>
 
         <!-- 舞台底部地台光圈 -->
@@ -400,247 +402,573 @@
 
   <script>
     // =========================================================================
+    // 1. 狀態與素材路徑設定 (衣服/卡片 -> aikatsu -> 2014第2彈 -> 洋裝/鞋子 -> 圖片名稱)
+    // =========================================================================
+    const state = {
+      soundEnabled: true,
+      equippedDressCode: null,
+      equippedShoesCode: null,
+      scannerRunning: false,
+      html5QrCode: null,
+      pendingCardItem: null
+    };
+
+    const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
+
+    const clothesDatabase = {
+      "140207": {
+        code: "140207",
+        shortCode: "02-07",
+        cardNo: "14 02-07",
+        name: "三重蝴蝶結大衣洋裝",
+        type: "dress",
+        rarity: "N",
+        img: "衣服/aikatsu/2014第2彈/洋裝/02-07.PNG",
+        backImg: null,
+        cardImg: "卡片/aikatsu/2014第2彈/洋裝/02-07_card.PNG",
+        imgCandidates: [
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.PNG",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.png",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.JPG",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.jpg",
+          "02-07.PNG",
+          "02-07.jpg"
+        ],
+        backImgCandidates: [],
+        cardImgCandidates: [
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.PNG",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.png",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.JPG",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.jpg",
+          "02-07_card.PNG"
+        ],
+        unlocked: true
+      },
+      "140210": {
+        code: "140210",
+        shortCode: "02-10",
+        cardNo: "14 02-10",
+        name: "粉紅麂皮過膝高筒靴",
+        type: "shoes",
+        rarity: "N",
+        img: "衣服/aikatsu/2014第2彈/鞋子/02-10.PNG",
+        backImg: null,
+        cardImg: "卡片/aikatsu/2014第2彈/鞋子/02-10_card.PNG",
+        imgCandidates: [
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.PNG",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.png",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.JPG",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.jpg",
+          "02-10.PNG",
+          "02-10.jpg"
+        ],
+        backImgCandidates: [],
+        cardImgCandidates: [
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.PNG",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.png",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.JPG",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.jpg",
+          "02-10_card.PNG"
+        ],
+        unlocked: true
+      }
+    };
+
+    function resolveFirstAvailableImage(candidates, fallbackSrc = null) {
+      const list = [...new Set((candidates || []).filter(Boolean))];
+      return new Promise((resolve) => {
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= list.length) {
+            resolve(fallbackSrc);
+            return;
+          }
+          const src = list[idx++];
+          const testImg = new Image();
+          testImg.crossOrigin = "anonymous";
+          testImg.onload = () => resolve(src);
+          testImg.onerror = tryNext;
+          testImg.src = src;
+        };
+        tryNext();
+      });
+    }
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!state.soundEnabled) return null;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playEquipSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function playErrorSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.2);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      showToast(state.soundEnabled ? "音效已開啟" : "音效已靜音", "info");
+    }
+
+    // =========================================================================
+    // 2. 圖片載入與黑底去背
+    // =========================================================================
+    function removeBlackBackgroundFromImage(src, threshold = 28) {
+      return new Promise((resolve) => {
+        if (!src) {
+          resolve("");
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              if (r <= threshold && g <= threshold && b <= threshold) {
+                data[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch (e) {
+            resolve(src);
+          }
+        };
+        img.onerror = () => resolve(src);
+        img.src = src;
+      });
+    }
+
+    async function ensureItemAssetsLoaded(item) {
+      if (!item) return;
+      if (item.imgCandidates && item.imgCandidates.length > 0 && !item._frontResolved) {
+        const foundFront = await resolveFirstAvailableImage(item.imgCandidates, item.img);
+        if (foundFront) {
+          item.img = await removeBlackBackgroundFromImage(foundFront, 28);
+          item._frontResolved = true;
+        }
+      }
+      if (item.backImgCandidates && item.backImgCandidates.length > 0 && !item._backResolved) {
+        const foundBack = await resolveFirstAvailableImage(item.backImgCandidates, item.backImg);
+        if (foundBack) {
+          item.backImg = await removeBlackBackgroundFromImage(foundBack, 28);
+          item._backResolved = true;
+        }
+      }
+    }
+
+    async function initStageAssets() {
+      const bodyEl = document.getElementById("baseBodyLayer");
+      const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
+      bodyEl.src = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
+
+      for (const item of Object.values(clothesDatabase)) {
+        await ensureItemAssetsLoaded(item);
+      }
+      renderClosetGrid();
+    }
+
+    // =========================================================================
+    // 3. 出卡滑入動畫、換裝特效、卡冊渲染與重置
+    // =========================================================================
+    function buildFallbackCardDataUrl(item) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 500;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 360, 500);
+      grad.addColorStop(0, "#fff3b0");
+      grad.addColorStop(0.5, "#ffe5f1");
+      grad.addColorStop(1, "#ffd1e6");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 360, 500);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, 332, 472);
+
+      ctx.fillStyle = "#ec4899";
+      ctx.fillRect(28, 28, 304, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`AIKATSU! CARD  ${item.cardNo || item.code}`, 180, 57);
+
+      ctx.fillStyle = "#be185d";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(item.name || item.code, 180, 435);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    async function loadCardArtForOverlay(item) {
+      const candidates = item.cardImgCandidates || [item.cardImg];
+      const foundSrc = await resolveFirstAvailableImage(candidates, null);
+      return foundSrc || buildFallbackCardDataUrl(item);
+    }
+
+    async function showScannedCardStage(item) {
+      state.pendingCardItem = item;
+      await ensureItemAssetsLoaded(item);
+      const overlay = document.getElementById("scannedCardOverlay");
+      const visual = document.getElementById("scannedCardVisual");
+      const artImg = document.getElementById("scannedCardArtImg");
+      if (!overlay || !visual || !artImg) {
+        equipClothingItem(item, true);
+        return;
+      }
+
+      artImg.src = await loadCardArtForOverlay(item);
+      overlay.classList.remove("hidden");
+      visual.classList.remove("card-reveal-exit", "card-reveal-enter");
+      void visual.offsetWidth;
+      visual.classList.add("card-reveal-enter");
+      playEquipSound();
+    }
+
+    function confirmScannedCardAndDressUp() {
+      const item = state.pendingCardItem;
+      const overlay = document.getElementById("scannedCardOverlay");
+      const visual = document.getElementById("scannedCardVisual");
+      if (!item || !overlay || !visual || overlay.classList.contains("hidden")) return;
+
+      state.pendingCardItem = null;
+      visual.classList.remove("card-reveal-enter");
+      visual.classList.add("card-reveal-exit");
+
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        visual.classList.remove("card-reveal-exit");
+        equipClothingItem(item, true);
+        showToast(`已穿上「${item.name}」(${item.cardNo || item.code})！`, "success");
+      }, 260);
+    }
+
+    function triggerEquipSparkles() {
+      const fx = document.getElementById("fxContainer");
+      if (!fx) return;
+      fx.innerHTML = "";
+
+      const aura = document.createElement("div");
+      aura.className = "aura-ring";
+      fx.appendChild(aura);
+
+      const stars = ["✨", "⭐", "💖", "🌸", "💫"];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement("span");
+        el.className = "sparkle-particle text-lg";
+        el.textContent = stars[i % stars.length];
+        el.style.left = `${15 + Math.random() * 70}%`;
+        el.style.top = `${15 + Math.random() * 65}%`;
+        el.style.animationDelay = `${(i % 5) * 0.07}s`;
+        fx.appendChild(el);
+      }
+    }
+
+    function updateEquippedBadge() {
+      const badge = document.getElementById("equippedBadge");
+      if (!badge) return;
+      const names = [];
+      if (state.equippedDressCode && clothesDatabase[state.equippedDressCode]) {
+        names.push(clothesDatabase[state.equippedDressCode].name);
+      }
+      if (state.equippedShoesCode && clothesDatabase[state.equippedShoesCode]) {
+        names.push(clothesDatabase[state.equippedShoesCode].name);
+      }
+      badge.textContent = names.length > 0 ? `穿著中：${names.join(" ＋ ")}` : "素體狀態";
+    }
+
+    async function equipClothingItem(item, playFx = true) {
+      await ensureItemAssetsLoaded(item);
+      const backLayer = document.getElementById("backClothLayer");
+      const topLayer = document.getElementById("topClothLayer");
+      const shoesLayer = document.getElementById("shoesClothLayer");
+
+      if (item.type === "shoes") {
+        if (shoesLayer) {
+          shoesLayer.src = item.img;
+          shoesLayer.classList.remove("hidden");
+          shoesLayer.classList.remove("equip-animate");
+          void shoesLayer.offsetWidth;
+          shoesLayer.classList.add("equip-animate");
+        }
+        state.equippedShoesCode = item.code;
+      } else {
+        if (backLayer) {
+          if (item.backImg) {
+            backLayer.src = item.backImg;
+            backLayer.classList.remove("hidden");
+            backLayer.classList.remove("equip-animate");
+            void backLayer.offsetWidth;
+            backLayer.classList.add("equip-animate");
+          } else {
+            backLayer.classList.add("hidden");
+            backLayer.classList.remove("equip-animate");
+          }
+        }
+        if (topLayer) {
+          topLayer.src = item.img;
+          topLayer.classList.remove("hidden");
+          topLayer.classList.remove("equip-animate");
+          void topLayer.offsetWidth;
+          topLayer.classList.add("equip-animate");
+        }
+        state.equippedDressCode = item.code;
+      }
+
+      updateEquippedBadge();
+
+      if (playFx) {
+        playEquipSound();
+        triggerEquipSparkles();
+      }
+      renderClosetGrid();
+    }
+
+    function unequipSlot(slotType) {
+      if (slotType === "shoes") {
+        const shoesLayer = document.getElementById("shoesClothLayer");
+        if (shoesLayer) {
+          shoesLayer.classList.add("hidden");
+          shoesLayer.classList.remove("equip-animate");
+        }
+        state.equippedShoesCode = null;
+      } else {
+        const backLayer = document.getElementById("backClothLayer");
+        const topLayer = document.getElementById("topClothLayer");
+        if (backLayer) {
+          backLayer.classList.add("hidden");
+          backLayer.classList.remove("equip-animate");
+        }
+        if (topLayer) {
+          topLayer.classList.add("hidden");
+          topLayer.classList.remove("equip-animate");
+        }
+        state.equippedDressCode = null;
+      }
+      updateEquippedBadge();
+      renderClosetGrid();
+    }
+
+    function resetOutfit() {
+      unequipSlot("dress");
+      unequipSlot("shoes");
+      showToast("已卸除服裝，回到素體狀態", "info");
+    }
+
+    function renderClosetGrid() {
+      const grid = document.getElementById("closetGrid");
+      const countEl = document.getElementById("closetCount");
+      if (!grid) return;
+
+      const items = Object.values(clothesDatabase);
+      if (countEl) countEl.textContent = `已收錄 ${items.length} 張`;
+
+      grid.innerHTML = items.map((item) => {
+        const isEquipped =
+          state.equippedDressCode === item.code ||
+          state.equippedShoesCode === item.code;
+        return `
+          <button type="button" onclick="toggleEquipByCode('${item.code}')" class="aikatsu-card ${isEquipped ? "equipped" : ""} rounded-2xl p-2 flex flex-col items-center text-center gap-1">
+            <div class="w-14 h-14 rounded-xl bg-pink-50 flex items-center justify-center overflow-hidden border border-pink-100">
+              <img src="${item.img}" alt="${item.name}" class="w-full h-full object-contain" />
+            </div>
+            <div class="text-[10px] font-black text-pink-600 leading-tight line-clamp-1">${item.name}</div>
+            <div class="text-[9px] text-gray-400 font-mono">${item.cardNo || item.code}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleEquipByCode(code) {
+      const item = clothesDatabase[code];
+      if (!item) return;
+      if (item.type === "shoes" && state.equippedShoesCode === code) {
+        unequipSlot("shoes");
+        showToast(`已脫下「${item.name}」`, "info");
+      } else if (item.type !== "shoes" && state.equippedDressCode === code) {
+        unequipSlot("dress");
+        showToast(`已脫下「${item.name}」`, "info");
+      } else {
+        equipClothingItem(item, true);
+        showToast(`已穿上「${item.name}」！`, "success");
+      }
+    }
+
+    // =========================================================================
+    // 4. QR Code 內容解析與刷卡測試
+    // =========================================================================
+    function closeLegacyModal() {
+      document.getElementById("legacy2016Modal").classList.add("hidden");
+    }
+
+    function selectLegacyCard(code) {
+      closeLegacyModal();
+      const item = clothesDatabase[code];
+      if (item) {
+        showScannedCardStage(item);
+      }
+    }
+
+    function extractCardCodeFromText(rawText) {
+      const cleaned = (rawText || "").trim();
+      const upper = cleaned.toUpperCase();
+
+      if (/14[\s\-_]?02[\s\-_]?07|02[\s\-_]07/.test(upper)) return "140207";
+      if (/14[\s\-_]?02[\s\-_]?10|02[\s\-_]10/.test(upper)) return "140210";
+
+      const matchId = upper.match(/(?:ID=|CODE=|CARD=|\/QR\/)([A-Z0-9\-_]+)/);
+      if (matchId && matchId[1]) {
+        const token = matchId[1].replace(/[\-_]/g, "");
+        if (clothesDatabase[token]) return token;
+      }
+
+      const compact = upper.replace(/[\s\-_]/g, "");
+      if (clothesDatabase[compact]) return compact;
+      return null;
+    }
+
+    function processScannedQrText(rawText) {
+      const trimmed = (rawText || "").trim();
+      const rawEl = document.getElementById("debugRawUrl");
+      const codeEl = document.getElementById("debugExtractedCode");
+      if (rawEl) rawEl.textContent = trimmed || "（空內容）";
+
+      if (/aikatsu\.com\.tw/i.test(trimmed)) {
+        if (codeEl) codeEl.textContent = "截取識別碼：2016 台版舊連結（請手動選卡）";
+        document.getElementById("legacy2016Modal").classList.remove("hidden");
+        return;
+      }
+
+      const matchedCode = extractCardCodeFromText(trimmed);
+      if (codeEl) {
+        codeEl.textContent = `截取識別碼：${matchedCode || "未收錄此卡片"}`;
+      }
+
+      if (matchedCode && clothesDatabase[matchedCode]) {
+        showScannedCardStage(clothesDatabase[matchedCode]);
+      } else {
+        playErrorSound();
+        showToast("尚未收錄此 QR Code 卡片，可試試輸入 140207 或 140210", "warning");
+      }
+    }
+
+    function simulateScan0207() {
+      processScannedQrText("http://aikatsu.com/qr/id=140207");
+    }
+
+    function handleManualUrlSubmit() {
+      const input = document.getElementById("manualUrlInput");
+      if (!input || !input.value.trim()) {
+        showToast("請先輸入網址或卡片編號（例如 140207 或 140210）", "warning");
+        return;
+      }
+      processScannedQrText(input.value.trim());
+    }
+
+    async function scanQrFromImageFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (typeof Html5Qrcode === "undefined") {
+        showToast("QR 解析套件未載入", "error");
+        return;
+      }
+      try {
+        showToast("正在從圖片辨識 QR Code...", "info");
+        const fileQr = new Html5Qrcode("qrFileReaderHidden");
+        const decodedText = await fileQr.scanFile(file, true);
+        processScannedQrText(decodedText);
+      } catch (err) {
+        playErrorSound();
+        showToast("圖片中未偵測到清晰的 QR Code，請再試一次", "error");
+      }
+      event.target.value = "";
+    }
+
+    // =========================================================================
     // 5. 即時相機 QR Code 掃描控制 (含高解析度與連續自動對焦)
     // =========================================================================
     async function applyCameraAutoFocus() {
       try {
-        const videoEl = document.querySelector("#qrReader video");
-        const stream = videoEl && videoEl.srcObject;
-        const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
-        if (!track || !track.getCapabilities) return;
+        const videoTrack = document.querySelector("#qrReader video")?.srcObject?.getVideoTracks()[0];
+        if (!videoTrack || !videoTrack.getCapabilities) return;
 
-        const caps = track.getCapabilities();
-        const advanced = [];
-        if (caps.focusMode && caps.focusMode.includes("continuous")) {
-          advanced.push({ focusMode: "continuous" });
+        // 嘗試請求 1280x720 高解析度，不支援時自動忽略不影響鏡頭運作
+        try {
+          await videoTrack.applyConstraints({
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          });
+        } catch (e) {}
+
+        const capabilities = videoTrack.getCapabilities();
+        const advancedConstraints = {};
+
+        // 如果手機支援連續自動對焦，強制開啟
+        if (capabilities.focusMode && capabilities.focusMode.includes("continuous")) {
+          advancedConstraints.focusMode = "continuous";
         }
-        if (caps.zoom && caps.zoom.max >= 1.5) {
-          // 稍微拉近 1.5 倍讓卡片放遠一點也能拍清楚 QR Code
-          advanced.push({ zoom: Math.min(1.5, caps.zoom.max) });
+        // 如果手機支援變焦，自動放大 1.8 倍（讓卡片不用貼太近就能填滿掃描框）
+        if (capabilities.zoom) {
+          advancedConstraints.zoom = Math.min(1.8, capabilities.zoom.max);
         }
-        if (advanced.length > 0) {
-          await track.applyConstraints({ advanced });
+
+        if (Object.keys(advancedConstraints).length > 0) {
+          await videoTrack.applyConstraints({ advanced: [advancedConstraints] });
         }
       } catch (e) {}
     }
 
     async function triggerCameraRefocus() {
       try {
-        const videoEl = document.querySelector("#qrReader video");
-        const stream = videoEl && videoEl.srcObject;
-        const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
-        if (!track || !track.getCapabilities) return;
-        const caps = track.getCapabilities();
-        if (caps.focusMode && caps.focusMode.includes("single-shot")) {
-          await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
-        }
-        setTimeout(() => applyCameraAutoFocus(), 300);
-        showToast("已重新觸發鏡頭對焦！", "info");
-      } catch (e) {}
-    }
-
-    async function toggleCameraScanner() {
-      const wrapper = document.getElementById("scannerWrapper");
-      const btnText = document.getElementById("cameraBtnText");
-      if (!wrapper || !btnText) return;
-
-      if (typeof Html5Qrcode === "undefined") {
-        showToast("相機掃描套件載入失敗，請改用下方拍照或網址辨識", "error");
-        return;
-      }
-
-      if (state.scannerRunning && state.html5QrCode) {
-        try {
-          await state.html5QrCode.stop();
-        } catch (e) {}
-        state.scannerRunning = false;
-        wrapper.classList.add("hidden");
-        btnText.textContent = "開啟即時掃描";
-        showToast("已關閉相機掃描", "info");
-        return;
-      }
-
-      wrapper.classList.remove("hidden");
-      btnText.textContent = "關閉相機掃描";
-
-      try {
-        if (!state.html5QrCode) {
-          state.html5QrCode = new Html5Qrcode("qrReader");
-        }
-        state.scannerRunning = true;
-        await state.html5QrCode.start(
-          { facingMode: "environment" },
-          {
-            fps: 15,
-            qrbox: { width: 220, height: 220 },
-            // 1. 要求高解析度，讓遠一點拍也看得清楚條碼細節
-            videoConstraints: {
-              facingMode: "environment",
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          },
-          async (decodedText) => {
-            if (state.scannerRunning && state.html5QrCode) {
-              try {
-                await state.html5QrCode.stop();
-              } catch (e) {}
-              state.scannerRunning = false;
-              wrapper.classList.add("hidden");
-              btnText.textContent = "開啟即時掃描";
-            }
-            processScannedQrText(decodedText);
-          },
-          () => {}
-        ).then(() => {
-          // 2. 相機啟動後，強制開啟「連續自動對焦」與「適度放大（Zoom）」
-          setTimeout(() => {
-            const videoTrack = document.querySelector("#qrReader video")?.srcObject?.getVideoTracks()[0];
-            if (videoTrack && videoTrack.getCapabilities) {
-              const capabilities = videoTrack.getCapabilities();
-              const advancedConstraints = {};
-
-              // 如果手機支援連續自動對焦，強制開啟
-              if (capabilities.focusMode && capabilities.focusMode.includes("continuous")) {
-                advancedConstraints.focusMode = "continuous";
-              }
-              // 如果手機支援變焦，自動放大 1.8 倍（讓卡片不用貼太近就能填滿掃描框）
-              if (capabilities.zoom) {
-                advancedConstraints.zoom = Math.min(1.8, capabilities.zoom.max);
-              }
-
-              if (Object.keys(advancedConstraints).length > 0) {
-                videoTrack.applyConstraints({ advanced: [advancedConstraints] });
-              }
-            }
-          }, 500);
-        });
-      } catch (err) {
-        state.scannerRunning = false;
-        wrapper.classList.add("hidden");
-        btnText.textContent = "開啟即時掃描";
-        playErrorSound();
-        showToast("無法啟動相機（請確認權限或改用「拍照/選圖辨識」）", "error");
-      }
-    }
-
-    // =========================================================================
-    // 6. 本機圖檔上傳測試 (自動去除黑底，支援素體 / 洋裝 / 鞋子) & 對位微調
-    // =========================================================================
-    function handleCustomImageUpload(event, targetType) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        showToast("正在保留原圖線條並去除黑底...", "info");
-        const cleanPngUrl = await removeBlackBackgroundFromImage(e.target.result, 28);
-
-        if (targetType === "body") {
-          document.getElementById("baseBodyLayer").src = cleanPngUrl;
-          showToast("已替換為你的素體原圖！", "success");
-        } else if (targetType === "shoes") {
-          const customCode = "TEST_SHOES";
-          clothesDatabase[customCode] = {
-            code: customCode,
-            cardNo: "測試鞋子",
-            name: file.name.replace(/\.[^/.]+$/, ""),
-            type: "shoes",
-            rarity: "N",
-            img: cleanPngUrl,
-            backImg: null,
-            unlocked: true
-          };
-          equipClothingItem(clothesDatabase[customCode], true);
-          showToast("鞋子原圖已套用到素體上！", "success");
-        } else {
-          const customCode = "TEST_DRESS";
-          clothesDatabase[customCode] = {
-            code: customCode,
-            cardNo: "測試洋裝",
-            name: file.name.replace(/\.[^/.]+$/, ""),
-            type: "dress",
-            rarity: "N",
-            img: cleanPngUrl,
-            backImg: null,
-            unlocked: true
-          };
-          equipClothingItem(clothesDatabase[customCode], true);
-          showToast("洋裝原圖已套用到素體上！", "success");
-        }
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
-
-    function toggleAdjustPanel() {
-      document.getElementById("adjustPanel").classList.toggle("hidden");
-    }
-
-    function updateClothTransform() {
-      const x = document.getElementById("rangeX").value;
-      const y = document.getElementById("rangeY").value;
-      const scale = document.getElementById("rangeScale").value;
-
-      document.getElementById("valX").textContent = x;
-      document.getElementById("valY").textContent = y;
-      document.getElementById("valScale").textContent = scale;
-
-      const transformVal = `translate(${x}px, ${y}px) scale(${scale / 100})`;
-      const backLayer = document.getElementById("backClothLayer");
-      const frontContainer = document.getElementById("frontClothContainer");
-      if (backLayer) backLayer.style.transform = transformVal;
-      if (frontContainer) frontContainer.style.transform = transformVal;
-    }
-
-    function resetTransform() {
-      document.getElementById("rangeX").value = 0;
-      document.getElementById("rangeY").value = 0;
-      document.getElementById("rangeScale").value = 100;
-      updateClothTransform();
-    }
-
-    // =========================================================================
-    // 7. 頂部提示訊息工具
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(msg, type = "info") {
-      const banner = document.getElementById("toastBanner");
-      const iconEl = document.getElementById("toastIcon");
-      const msgEl = document.getElementById("toastMessage");
-
-      const styles = {
-        success: "bg-pink-50 border-pink-400 text-pink-800",
-        warning: "bg-amber-50 border-amber-400 text-amber-800",
-        error: "bg-rose-50 border-rose-400 text-rose-800",
-        info: "bg-purple-50 border-purple-300 text-purple-800"
-      };
-      const icons = {
-        success: "✨",
-        warning: "⚠️",
-        error: "🚫",
-        info: "🎀"
-      };
-
-      banner.className = `mx-3 mt-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-md border transition-all z-30 flex items-center justify-between gap-2 ${styles[type] || styles.info}`;
-      iconEl.textContent = icons[type] || "✨";
-      msgEl.textContent = msg;
-      banner.classList.remove("hidden");
-
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        banner.classList.add("hidden");
-      }, 4500);
-    }
-
-    function hideToast() {
-      document.getElementById("toastBanner").classList.add("hidden");
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      initStageAssets();
-      renderClosetGrid();
-    });
-  </script>
-</body>
-</html>
+        const videoTrack = document.
