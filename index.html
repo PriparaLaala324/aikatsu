@@ -640,20 +640,26 @@ unlocked: true
     }
 
     async function initStageAssets() {
-const bodyEl = document.getElementById("baseBodyLayer");
-const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
-bodyEl.src = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
+      const bodyEl = document.getElementById("baseBodyLayer");
+      if (bodyEl) {
+        const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
+        const processedBody = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
+        bodyEl.src = processedBody || resolvedBodySrc || "素體.PNG";
+        bodyEl.onerror = () => {
+          bodyEl.src = "素體.PNG";
+        };
+      }
 
-for (const item of Object.values(clothesDatabase)) {
-if (item.img) {
-item.img = await removeBlackBackgroundFromImage(item.img, 28);
-}
-if (item.backImg) {
-item.backImg = await removeBlackBackgroundFromImage(item.backImg, 28);
-}
-}
-renderClosetGrid();
-}
+      for (const item of Object.values(clothesDatabase)) {
+        if (item.img) {
+          const processedFront = await removeBlackBackgroundFromImage(item.img, 28);
+          item.img = processedFront || item.img;
+        }
+        if (item.backImg) {
+          const processedBack = await removeBlackBackgroundFromImage(item.backImg, 28);
+          item.backImg = processedBack || item.backImg;
+        }
+      }
       renderClosetGrid();
     }
 
