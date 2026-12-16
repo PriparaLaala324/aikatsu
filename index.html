@@ -773,13 +773,18 @@ unlocked: true
       badge.textContent = names.length > 0 ? `穿著中：${names.join(" ＋ ")}` : "素體狀態";
     }
 
+    function isShoesType(item) {
+      return item && (item.type === "shoes" || item.category === "鞋子");
+    }
+
     async function equipClothingItem(item, playFx = true) {
       await ensureItemAssetsLoaded(item);
       const backLayer = document.getElementById("backClothLayer");
       const topLayer = document.getElementById("topClothLayer");
       const shoesLayer = document.getElementById("shoesClothLayer");
 
-      if (item.type === "shoes") {
+      // 不同類型各自獨立圖層：鞋子走 shoesLayer，洋裝/上衣等走 backLayer + topLayer，互不覆蓋
+      if (isShoesType(item)) {
         if (shoesLayer) {
           shoesLayer.src = item.img;
           shoesLayer.classList.remove("hidden");
@@ -789,6 +794,7 @@ unlocked: true
         }
         state.equippedShoesCode = item.code;
       } else {
+        // 同類型服裝會直接覆蓋更新 state.equippedDressCode 與 topLayer / backLayer
         if (backLayer) {
           if (item.backImg) {
             backLayer.src = item.backImg;
