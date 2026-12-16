@@ -1311,3 +1311,43 @@ unlocked: true
     }
 
     function showToast(message, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const icon = document.getElementById("toastIcon");
+      const msg = document.getElementById("toastMessage");
+      if (!banner || !msg) return;
+
+      const styles = {
+        success: "bg-emerald-50 border-emerald-300 text-emerald-800",
+        warning: "bg-amber-50 border-amber-300 text-amber-800",
+        error: "bg-rose-50 border-rose-300 text-rose-800",
+        info: "bg-pink-50 border-pink-300 text-pink-800"
+      };
+      const icons = {
+        success: "✨",
+        warning: "⚠️",
+        error: "❌",
+        info: "💖"
+      };
+
+      banner.className = `mx-3 mt-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-md border transition-all z-30 flex items-center justify-between gap-2 ${styles[type] || styles.info}`;
+      if (icon) icon.textContent = icons[type] || icons.info;
+      msg.textContent = message;
+      banner.classList.remove("hidden");
+
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        hideToast();
+      }, 3200);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById("toastBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initStageAssets();
+    });
+  </script>
+</body>
+</html>
