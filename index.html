@@ -233,13 +233,9 @@
           <img id="backClothLayer" alt="後衣襬圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-0" />
           <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
           <img id="baseBodyLayer" alt="偶像素體" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
-          <!-- 圖層 3: 去背後的服裝圖層容器 (鞋子 -> 下裝 -> 洋裝 -> 上衣依序疊加於素體前方) -->
-          <div id="frontClothContainer" class="absolute inset-0 w-full h-full pointer-events-none z-20">
-            <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
-            <img id="bottomClothLayer" alt="下裝圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
-            <img id="dressClothLayer" alt="洋裝圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
-            <img id="topClothLayer" alt="上衣圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
-          </div>
+          <!-- 圖層 3: 去背後的服裝圖層 (位於素體前方，與素體同尺寸畫布精準疊合) -->
+          <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-20" />
+          <img id="topClothLayer" alt="服裝圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-20" />
         </div>
 
         <!-- 舞台底部地台光圈 -->
@@ -410,75 +406,76 @@
     // =========================================================================
     const state = {
       soundEnabled: true,
-      equippedBySlot: {
-        dress: null,
-        top: null,
-        bottom: null,
-        shoes: null
-      },
+      equippedCode: null,
+      equippedShoesCode: null,
       scannerRunning: false,
       html5QrCode: null,
       pendingCardItem: null
     };
 
-    const BASE_BODY_CANDIDATES = [
-      "素體.PNG",
-      "素體.png",
-      "素體.JPG",
-      "素體.jpg"
-    ];
-
-    function buildStructuredCardItem({ code, cardNo, fileBase, name, type, categoryFolder, seriesFolder = "2014第2彈", rarity = "N" }) {
-      const exts = [".PNG", ".png", ".JPG", ".jpg"];
-      const clothDir = `衣服/aikatsu/${seriesFolder}/${categoryFolder}`;
-      const cardDir = `卡片/aikatsu/${seriesFolder}/${categoryFolder}`;
-
-      return {
-        code,
-        cardNo,
-        name,
-        type, // "dress" | "shoes" | "top" | "bottom"
-        rarity,
-        img: `${clothDir}/${fileBase}.PNG`,
-        backImg: null,
-        cardImg: `${cardDir}/${fileBase}_card.PNG`,
-        imgCandidates: [
-          ...exts.map((ext) => `${clothDir}/${fileBase}${ext}`),
-          ...exts.map((ext) => `${fileBase}${ext}`)
-        ],
-        backImgCandidates: [
-          ...exts.map((ext) => `${clothDir}/${fileBase}_back${ext}`),
-          ...exts.map((ext) => `${fileBase}_back${ext}`)
-        ],
-        cardImgCandidates: [
-          ...exts.map((ext) => `${cardDir}/${fileBase}_card${ext}`),
-          ...exts.map((ext) => `${fileBase}_card${ext}`)
-        ],
-        unlocked: true
-      };
-    }
+    const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
 
     const clothesDatabase = {
-      "140207": buildStructuredCardItem({
-        code: "140207",
+      H009: {
+        code: "H009",
         cardNo: "14 02-07",
-        fileBase: "02-07",
         name: "三重蝴蝶結大衣洋裝",
         type: "dress",
-        categoryFolder: "洋裝",
-        seriesFolder: "2014第2彈",
-        rarity: "N"
-      }),
-      "140210": buildStructuredCardItem({
-        code: "140210",
+        rarity: "N",
+        img: "衣服/aikatsu/2014第2彈/洋裝/02-07.PNG",
+        backImg: null,
+        cardImg: "卡片/aikatsu/2014第2彈/洋裝/02-07_card.PNG",
+        imgCandidates: [
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.PNG",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.png",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.JPG",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07.jpg",
+          "02-07.PNG",
+          "02-07.png"
+        ],
+        backImgCandidates: [
+          "衣服/aikatsu/2014第2彈/洋裝/02-07_back.PNG",
+          "衣服/aikatsu/2014第2彈/洋裝/02-07_back.png",
+          "02-07_back.PNG"
+        ],
+        cardImgCandidates: [
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.PNG",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.png",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.JPG",
+          "卡片/aikatsu/2014第2彈/洋裝/02-07_card.jpg",
+          "02-07_card.PNG",
+          "02-07_card.png"
+        ],
+        unlocked: true
+      },
+      "0210": {
+        code: "0210",
         cardNo: "14 02-10",
-        fileBase: "02-10",
         name: "粉紅麂皮過膝高筒靴",
         type: "shoes",
-        categoryFolder: "鞋子",
-        seriesFolder: "2014第2彈",
-        rarity: "N"
-      })
+        rarity: "N",
+        img: "衣服/aikatsu/2014第2彈/鞋子/02-10.PNG",
+        backImg: null,
+        cardImg: "卡片/aikatsu/2014第2彈/鞋子/02-10_card.PNG",
+        imgCandidates: [
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.PNG",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.png",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.JPG",
+          "衣服/aikatsu/2014第2彈/鞋子/02-10.jpg",
+          "02-10.PNG",
+          "02-10.png"
+        ],
+        backImgCandidates: [],
+        cardImgCandidates: [
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.PNG",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.png",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.JPG",
+          "卡片/aikatsu/2014第2彈/鞋子/02-10_card.jpg",
+          "02-10_card.PNG",
+          "02-10_card.png"
+        ],
+        unlocked: true
+      }
     };
 
     function resolveFirstAvailableImage(candidates, fallbackSrc = null) {
@@ -620,9 +617,11 @@
         const resolvedClothSrc = await resolveFirstAvailableImage(item.imgCandidates, item.img);
         item.img = await removeBlackBackgroundFromImage(resolvedClothSrc, 28);
 
-        const resolvedBackSrc = await resolveFirstAvailableImage(item.backImgCandidates, null);
-        if (resolvedBackSrc) {
-          item.backImg = await removeBlackBackgroundFromImage(resolvedBackSrc, 28);
+        if (item.backImgCandidates && item.backImgCandidates.length > 0) {
+          const resolvedBackSrc = await resolveFirstAvailableImage(item.backImgCandidates, null);
+          if (resolvedBackSrc) {
+            item.backImg = await removeBlackBackgroundFromImage(resolvedBackSrc, 28);
+          }
         }
       }
       renderClosetGrid();
@@ -751,56 +750,52 @@
 
     async function equipClothingItem(item, playFx = true) {
       await ensureItemAssetsLoaded(item);
-      const slot = item.type || "dress";
       const backLayer = document.getElementById("backClothLayer");
-      const targetLayer = getSlotLayerElement(slot);
+      const topLayer = document.getElementById("topClothLayer");
+      const shoesLayer = document.getElementById("shoesClothLayer");
+      const badge = document.getElementById("equippedBadge");
 
-      // 若穿洋裝則先卸除上衣/下裝；若穿上衣/下裝則先卸除洋裝，但鞋子可與洋裝同時疊穿！
-      if (slot === "dress") {
-        ["top", "bottom"].forEach((s) => {
-          state.equippedBySlot[s] = null;
-          const el = getSlotLayerElement(s);
-          if (el) {
-            el.classList.add("hidden");
-            el.classList.remove("equip-animate");
-          }
-        });
-      } else if (slot === "top" || slot === "bottom") {
-        if (state.equippedBySlot.dress) {
-          state.equippedBySlot.dress = null;
-          const dressEl = getSlotLayerElement("dress");
-          if (dressEl) {
-            dressEl.classList.add("hidden");
-            dressEl.classList.remove("equip-animate");
+      if (item.type === "shoes") {
+        if (shoesLayer) {
+          shoesLayer.src = item.img;
+          shoesLayer.classList.remove("hidden");
+          shoesLayer.classList.remove("equip-animate");
+          void shoesLayer.offsetWidth;
+          shoesLayer.classList.add("equip-animate");
+        }
+        state.equippedShoesCode = item.code;
+      } else {
+        // 後衣襬墊在素體後方 (z-0)
+        if (backLayer) {
+          if (item.backImg) {
+            backLayer.src = item.backImg;
+            backLayer.classList.remove("hidden");
+            backLayer.classList.remove("equip-animate");
+            void backLayer.offsetWidth;
+            backLayer.classList.add("equip-animate");
+          } else {
+            backLayer.classList.add("hidden");
+            backLayer.classList.remove("equip-animate");
           }
         }
+
+        // 前層服裝疊在素體前方 (z-20)
+        topLayer.src = item.img;
+        topLayer.classList.remove("hidden");
+        topLayer.classList.remove("equip-animate");
+        void topLayer.offsetWidth;
+        topLayer.classList.add("equip-animate");
+
+        state.equippedCode = item.code;
       }
 
-      // 後衣襬墊在素體後方 (z-0)
-      if (backLayer) {
-        if (item.backImg) {
-          backLayer.src = item.backImg;
-          backLayer.classList.remove("hidden");
-          backLayer.classList.remove("equip-animate");
-          void backLayer.offsetWidth;
-          backLayer.classList.add("equip-animate");
-        } else if (slot === "dress" || slot === "top") {
-          backLayer.classList.add("hidden");
-          backLayer.classList.remove("equip-animate");
-        }
+      if (badge) {
+        const names = [
+          state.equippedCode ? clothesDatabase[state.equippedCode]?.name : null,
+          state.equippedShoesCode ? clothesDatabase[state.equippedShoesCode]?.name : null
+        ].filter(Boolean);
+        badge.textContent = names.length ? `穿著中：${names.join(" + ")}` : "素體狀態";
       }
-
-      // 前層服裝/鞋子疊在素體前方 (z-20)
-      if (targetLayer) {
-        targetLayer.src = item.img;
-        targetLayer.classList.remove("hidden");
-        targetLayer.classList.remove("equip-animate");
-        void targetLayer.offsetWidth;
-        targetLayer.classList.add("equip-animate");
-      }
-
-      state.equippedBySlot[slot] = item;
-      updateEquippedBadgeSummary();
 
       if (playFx) {
         playEquipSound();
@@ -809,39 +804,26 @@
       renderClosetGrid();
     }
 
-    function unequipSlot(slot) {
-      const el = getSlotLayerElement(slot);
-      if (el) {
-        el.classList.add("hidden");
-        el.classList.remove("equip-animate");
-      }
-      if ((slot === "dress" || slot === "top") && !state.equippedBySlot.dress && !state.equippedBySlot.top) {
-        const backLayer = document.getElementById("backClothLayer");
-        if (backLayer) {
-          backLayer.classList.add("hidden");
-          backLayer.classList.remove("equip-animate");
-        }
-      }
-      state.equippedBySlot[slot] = null;
-      updateEquippedBadgeSummary();
-      renderClosetGrid();
-    }
-
     function resetOutfit() {
       const backLayer = document.getElementById("backClothLayer");
+      const topLayer = document.getElementById("topClothLayer");
+      const shoesLayer = document.getElementById("shoesClothLayer");
+      const badge = document.getElementById("equippedBadge");
       if (backLayer) {
         backLayer.classList.add("hidden");
         backLayer.classList.remove("equip-animate");
       }
-      ["dress", "top", "bottom", "shoes"].forEach((slot) => {
-        const el = getSlotLayerElement(slot);
-        if (el) {
-          el.classList.add("hidden");
-          el.classList.remove("equip-animate");
-        }
-        state.equippedBySlot[slot] = null;
-      });
-      updateEquippedBadgeSummary();
+      if (shoesLayer) {
+        shoesLayer.classList.add("hidden");
+        shoesLayer.classList.remove("equip-animate");
+      }
+      topLayer.classList.add("hidden");
+      topLayer.classList.remove("equip-animate");
+      state.equippedCode = null;
+      state.equippedShoesCode = null;
+      if (badge) {
+        badge.textContent = "素體狀態";
+      }
       renderClosetGrid();
       showToast("已卸除服裝，回到素體狀態", "info");
     }
@@ -855,15 +837,14 @@
       if (countEl) countEl.textContent = `已收錄 ${items.length} 張`;
 
       grid.innerHTML = items.map((item) => {
-        const slot = item.type || "dress";
-        const isEquipped = state.equippedBySlot[slot]?.code === item.code;
+        const isEquipped = state.equippedCode === item.code || state.equippedShoesCode === item.code;
         return `
           <button type="button" onclick="toggleEquipByCode('${item.code}')" class="aikatsu-card ${isEquipped ? "equipped" : ""} rounded-2xl p-2 flex flex-col items-center text-center gap-1">
             <div class="w-14 h-14 rounded-xl bg-pink-50 flex items-center justify-center overflow-hidden border border-pink-100">
               <img src="${item.img}" alt="${item.name}" class="w-full h-full object-contain" />
             </div>
             <div class="text-[10px] font-black text-pink-600 leading-tight line-clamp-1">${item.name}</div>
-            <div class="text-[9px] text-gray-400 font-mono">${item.cardNo}</div>
+            <div class="text-[9px] text-gray-400 font-mono">${item.cardNo || item.code}</div>
           </button>
         `;
       }).join("");
@@ -872,9 +853,19 @@
     function toggleEquipByCode(code) {
       const item = clothesDatabase[code];
       if (!item) return;
-      const slot = item.type || "dress";
-      if (state.equippedBySlot[slot]?.code === code) {
-        unequipSlot(slot);
+      if (item.type === "shoes" && state.equippedShoesCode === code) {
+        const shoesLayer = document.getElementById("shoesClothLayer");
+        if (shoesLayer) shoesLayer.classList.add("hidden");
+        state.equippedShoesCode = null;
+        renderClosetGrid();
+        showToast(`已卸除「${item.name}」`, "info");
+      } else if (item.type !== "shoes" && state.equippedCode === code) {
+        const backLayer = document.getElementById("backClothLayer");
+        const topLayer = document.getElementById("topClothLayer");
+        if (backLayer) backLayer.classList.add("hidden");
+        if (topLayer) topLayer.classList.add("hidden");
+        state.equippedCode = null;
+        renderClosetGrid();
         showToast(`已卸除「${item.name}」`, "info");
       } else {
         equipClothingItem(item, true);
