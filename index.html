@@ -540,6 +540,23 @@ box-sizing: border-box;
         unlocked: true
       }
     };
+
+    function resolveFirstAvailableImage(candidates, fallbackSrc = null) {
+      const list = [...new Set((candidates || []).filter(Boolean))];
+      return new Promise((resolve) => {
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= list.length) {
+            resolve(fallbackSrc);
+            return;
+          }
+          const src = list[idx++];
+          const testImg = new Image();
+          testImg.crossOrigin = "anonymous";
+          testImg.onload = () => resolve(src);
+          testImg.onerror = tryNext;
+          testImg.src = src;
+        };
         tryNext();
       });
     }
