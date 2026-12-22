@@ -1055,6 +1055,14 @@ unlocked: true
         return "B007";
       }
 
+      if (/14[\s\-_]?02[\s\-_]?08|02[\s\-_]08|B008/i.test(text)) {
+        return "B008";
+      }
+
+      if (/14[\s\-_]?02[\s\-_]?09|02[\s\-_]09|B009/i.test(text)) {
+        return "B009";
+      }
+
       if (/14[\s\-_]?02[\s\-_]?10|02[\s\-_]10|B010/i.test(text)) {
         return "B010";
       }
