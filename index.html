@@ -442,6 +442,16 @@ box-sizing: border-box;
     };
 
     const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
+    const DEFAULT_OUTFIT_CANDIDATES = {
+      top: ["初始上衣.PNG", "初始上衣.png", "初始上衣.JPG", "初始上衣.jpg"],
+      skirt: ["初始褲子.PNG", "初始褲子.png", "初始褲子.JPG", "初始褲子.jpg"],
+      shoes: ["初始鞋子.PNG", "初始鞋子.png", "初始鞋子.JPG", "初始鞋子.jpg"]
+    };
+    const defaultOutfitData = {
+      top: null,
+      skirt: null,
+      shoes: null
+    };
 
     // 根據系列、部位與檔名，自動組出衣服、後衣襬、卡片的三串備援路徑（不用再手寫那三串）
     function buildCardAssetPaths({ series, category, fileName, backFileName = null }) {
@@ -678,6 +688,18 @@ box-sizing: border-box;
         };
       }
 
+      // 載入並去背初始服裝（上衣、褲子、鞋子）
+      for (const [slot, candidates] of Object.entries(DEFAULT_OUTFIT_CANDIDATES)) {
+        const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
+        if (resolvedSrc) {
+          const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
+          defaultOutfitData[slot] = processedSrc || resolvedSrc;
+        }
+      }
+
+      // 預設先穿上初始服裝
+      applyDefaultOutfit();
+
       for (const item of Object.values(clothesDatabase)) {
         if (item.img) {
           const processedFront = await removeBlackBackgroundFromImage(item.img, 28);
@@ -689,6 +711,19 @@ box-sizing: border-box;
         }
       }
       renderClosetGrid();
+    }
+
+    function applyDefaultOutfit() {
+      if (defaultOutfitData.top) {
+        setLayerImage("topClothLayer", defaultOutfitData.top);
+      }
+      if (defaultOutfitData.skirt) {
+        setLayerImage("skirtClothLayer", defaultOutfitData.skirt);
+      }
+      if (defaultOutfitData.shoes) {
+        setLayerImage("shoesClothLayer", defaultOutfitData.shoes);
+      }
+      updateEquippedBadge();
     }
 
     // =========================================================================
@@ -722,7 +757,7 @@ box-sizing: border-box;
       ctx.font = "bold 22px sans-serif";
       ctx.fillText(item.name || item.code, 180, 435);
 
-      return canvas.toDataURL("image/png");
+      badge.textContent = names.length > 0 ? `穿著中：${names.join(" ＋ ")}` : "初始服裝";
     }
 
     async function loadCardArtForOverlay(item) {
@@ -877,7 +912,7 @@ box-sizing: border-box;
 
     function unequipSlot(slotType, silent = false) {
       if (slotType === "shoes") {
-        setLayerImage("shoesClothLayer", null);
+        setLayerImage("shoesClothLayer", state.equippedDressCode ? null : defaultOutfitData.shoes);
         state.equippedShoesCode = null;
       } else if (slotType === "accessory") {
         setLayerImage("accessoryClothLayer", null);
@@ -886,14 +921,38 @@ box-sizing: border-box;
         setLayerImage("dressClothLayer", null);
         setLayerImage("backClothLayer", null);
         state.equippedDressCode = null;
+        if (!state.equippedTopCode && defaultOutfitData.top) setLayerImage("topClothLayer", defaultOutfitData.top);
+        if (!state.equippedSkirtCode && defaultOutfitData.skirt) setLayerImage("skirtClothLayer", defaultOutfitData.skirt);
       } else if (slotType === "skirt") {
-        setLayerImage("skirtClothLayer", null);
+        setLayerImage("skirtClothLayer", state.equippedDressCode ? null : defaultOutfitData.skirt);
         state.equippedSkirtCode = null;
       } else if (slotType === "top") {
-        setLayerImage("topClothLayer", null);
+        setLayerImage("topClothLayer", state.equippedDressCode ? null : defaultOutfitData.top);
         setLayerImage("backClothLayer", null);
         state.equippedTopCode = null;
       }
+      if (!silent) {
+        updateEquippedBadge();
+        renderClosetGrid();
+      }
+    }
+
+    function resetOutfit() {
+      state.equippedDressCode = null;
+      state.equippedTopCode = null;
+      state.equippedSkirtCode = null;
+      state.equippedShoesCode = null;
+      state.equippedAccessoryCode = null;
+      setLayerImage("dressClothLayer", null);
+      setLayerImage("backClothLayer", null);
+      setLayerImage("accessoryClothLayer", null);
+      setLayerImage("topClothLayer", defaultOutfitData.top || null);
+      setLayerImage("skirtClothLayer", defaultOutfitData.skirt || null);
+      setLayerImage("shoesClothLayer", defaultOutfitData.shoes || null);
+      updateEquippedBadge();
+      renderClosetGrid();
+      showToast("已卸除服裝，回到初始穿搭", "info");
+    }
       if (!silent) {
         updateEquippedBadge();
         renderClosetGrid();
