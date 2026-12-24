@@ -190,6 +190,10 @@ box-sizing: border-box;
         <h1 class="font-bold text-sm sm:text-base tracking-wide">偶像學園數位衣櫃</h1>
       </div>
       <div class="flex items-center gap-1.5">
+        <button id="toggleFaceCreatorBtn" type="button" onclick="toggleFaceCreator()" class="bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-xs px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1 transition" title="捏臉設定">
+          <span>😊</span>
+          <span>捏臉</span>
+        </button>
         <button id="toggleSoundBtn" type="button" onclick="toggleSound()" class="bg-white/20 hover:bg-white/30 text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1 transition" title="切換音效">
           <span id="soundIcon">🔊</span>
           <span class="hidden sm:inline">音效</span>
@@ -225,14 +229,14 @@ box-sizing: border-box;
         </div>
 
         <!-- 特效容器 -->
-        <div id="fxContainer" class="absolute inset-0 pointer-events-none overflow-hidden z-25"></div>
-
-        <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 z-0 -> 素體 z-10 -> 鞋子/洋裝/上衣 z-20) -->
+        <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 z-0 -> 素體 z-10 -> 臉型 z-15 -> 鞋子/洋裝/上衣 z-20) -->
         <div id="characterStage" class="relative w-full h-full flex items-center justify-center select-none">
           <!-- 圖層 1: 去背後的後衣襬 (位於素體後方) -->
           <img id="backClothLayer" alt="後衣襬圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-0" />
           <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
           <img id="baseBodyLayer" alt="偶像素體" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
+          <!-- 圖層 2.5: 臉型圖層 (位於素體前方、服裝/前髮下方) -->
+          <img id="faceLayer" alt="角色臉型" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-[15]" />
           <!-- 圖層 3: 去背後的服裝圖層 (位於素體前方，與素體同尺寸畫布精準疊合) -->
           <div id="frontClothContainer" class="absolute inset-0 w-full h-full pointer-events-none z-20 transition-transform duration-150">
             <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
@@ -255,33 +259,33 @@ box-sizing: border-box;
           <div class="mt-2 bg-white/95 text-pink-600 font-black text-xs px-3.5 py-1 rounded-full shadow-md border border-pink-200 animate-bounce">
             ✨ 點一下卡片進行換裝！
           </div>
+      <!-- 捏臉系統面板 (依設計圖：あたしのキャラクター / 4 大分類滾輪選擇) -->
+      <section id="faceCreatorPanel" class="hidden bg-white rounded-3xl border-[3px] border-pink-400 shadow-lg overflow-hidden shrink-0">
+        <!-- 粉紅菱格紋 + 金色緞帶標題列 -->
+        <div class="relative px-3 py-2 flex items-center justify-between" style="background: repeating-linear-gradient(45deg, #f472b6 0 10px, #ec4899 10px 20px);">
+          <button type="button" onclick="toggleFaceCreator()" class="bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-[11px] px-2.5 py-1 rounded-full shadow border border-amber-100 flex items-center gap-1 transition">
+            <span>◀</span> 返回
+          </button>
+          <div class="bg-gradient-to-b from-amber-200 to-amber-400 text-amber-950 font-black text-xs px-4 py-1 rounded-full border-2 border-amber-100 shadow">
+            あたしのキャラクター
+          </div>
+          <span class="text-[10px] font-bold text-white/90 bg-black/20 px-2 py-0.5 rounded-full">OC</span>
         </div>
 
-        <!-- 位置微調折疊按鈕 -->
-        <button type="button" onclick="toggleAdjustPanel()" class="absolute bottom-2.5 right-2.5 bg-white/90 hover:bg-white text-pink-600 border border-pink-200 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-20 flex items-center gap-1">
-          <span>🎛️</span> 對位微調
-        </button>
-      </section>
-
-      <!-- 手動微調 X / Y / Scale 折疊面板 -->
-      <section id="adjustPanel" class="hidden bg-white/95 rounded-2xl p-3 border border-pink-200 shadow-sm text-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-pink-600">📐 前後衣襬圖層對位微調 (前後層同步移動)</span>
-          <button type="button" onclick="resetTransform()" class="text-[11px] text-pink-500 underline font-bold">重設歸零</button>
+        <!-- 4 大分類切換按鈕 (1. Hair style -> 2. Hair color -> 3. Face -> 4. Eye color) -->
+        <div class="grid grid-cols-4 gap-1 p-2 bg-pink-50 border-b border-pink-200 text-[10px] font-bold">
+          <button type="button" onclick="switchFaceTab('hairStyle')" id="faceTabHairStyle" class="bg-white text-pink-600 border border-pink-200 py-1.5 px-1 rounded-xl transition">1. 髮型</button>
+          <button type="button" onclick="switchFaceTab('hairColor')" id="faceTabHairColor" class="bg-white text-pink-600 border border-pink-200 py-1.5 px-1 rounded-xl transition">2. 髮色</button>
+          <button type="button" onclick="switchFaceTab('face')" id="faceTabFace" class="bg-pink-500 text-white shadow-sm py-1.5 px-1 rounded-xl transition">3. 臉型</button>
+          <button type="button" onclick="switchFaceTab('eyeColor')" id="faceTabEyeColor" class="bg-white text-pink-600 border border-pink-200 py-1.5 px-1 rounded-xl transition">4. 瞳色</button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <label class="flex flex-col bg-pink-50 p-1.5 rounded-xl">
-            <span class="text-[10px] text-gray-500">水平 X: <b id="valX" class="text-pink-600">0</b>px</span>
-            <input type="range" id="rangeX" min="-80" max="80" value="0" oninput="updateClothTransform()" class="accent-pink-500 h-1.5 mt-1">
-          </label>
-          <label class="flex flex-col bg-pink-50 p-1.5 rounded-xl">
-            <span class="text-[10px] text-gray-500">垂直 Y: <b id="valY" class="text-pink-600">0</b>px</span>
-            <input type="range" id="rangeY" min="-80" max="80" value="0" oninput="updateClothTransform()" class="accent-pink-500 h-1.5 mt-1">
-          </label>
-          <label class="flex flex-col bg-pink-50 p-1.5 rounded-xl">
-            <span class="text-[10px] text-gray-500">縮放: <b id="valScale" class="text-pink-600">100</b>%</span>
-            <input type="range" id="rangeScale" min="70" max="130" value="100" oninput="updateClothTransform()" class="accent-pink-500 h-1.5 mt-1">
-          </label>
+
+        <!-- 選項內容 (滾輪式滑動) -->
+        <div class="p-2.5 bg-gradient-to-b from-pink-50/70 to-white">
+          <div id="faceCreatorTabTitle" class="text-center text-xs font-black text-pink-600 mb-2 tracking-wide">Face（臉型選擇）</div>
+          <div id="faceCreatorGrid" class="grid grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
+            <!-- 由 JavaScript 動態渲染 -->
+          </div>
         </div>
       </section>
 
@@ -436,12 +440,62 @@ box-sizing: border-box;
       equippedSkirtCode: null,
       equippedShoesCode: null,
       equippedAccessoryCode: null,
+      selectedFaceId: "face1",
+      faceCreatorTab: "face",
       scannerRunning: false,
       html5QrCode: null,
       pendingCardItem: null
     };
 
     const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
+
+    // 捏臉系統資料庫（之後新增臉型3、4只要往下加就好）
+    const faceDatabase = [
+      {
+        id: "face1",
+        name: "臉型1",
+        imgCandidates: [
+          "創oc/臉型/臉型1.PNG",
+          "創oc/臉型/臉型1.png",
+          "創oc/臉型/臉型1.JPG",
+          "創oc/臉型/臉型1.jpg",
+          "臉型1.PNG",
+          "臉型1.png"
+        ],
+        btnCandidates: [
+          "創oc/臉型/臉型1按鈕.PNG",
+          "創oc/臉型/臉型1按鈕.png",
+          "創oc/臉型/臉型1按鈕.JPG",
+          "創oc/臉型/臉型1按鈕.jpg",
+          "臉型1按鈕.PNG",
+          "臉型1按鈕.png"
+        ],
+        img: null,
+        btn: null
+      },
+      {
+        id: "face2",
+        name: "臉型2",
+        imgCandidates: [
+          "創oc/臉型/臉型2.PNG",
+          "創oc/臉型/臉型2.png",
+          "創oc/臉型/臉型2.JPG",
+          "創oc/臉型/臉型2.jpg",
+          "臉型2.PNG",
+          "臉型2.png"
+        ],
+        btnCandidates: [
+          "創oc/臉型/臉型2按鈕.PNG",
+          "創oc/臉型/臉型2按鈕.png",
+          "創oc/臉型/臉型2按鈕.JPG",
+          "創oc/臉型/臉型2按鈕.jpg",
+          "臉型2按鈕.PNG",
+          "臉型2按鈕.png"
+        ],
+        img: null,
+        btn: null
+      }
+    ];
     const DEFAULT_OUTFIT_CANDIDATES = {
       top: ["初始上衣.PNG", "初始上衣.png", "初始上衣.JPG", "初始上衣.jpg"],
       skirt: ["初始褲子.PNG", "初始褲子.png", "初始褲子.JPG", "初始褲子.jpg"],
@@ -696,6 +750,20 @@ box-sizing: border-box;
           defaultOutfitData[slot] = processedSrc || resolvedSrc;
         }
       }
+
+      // 載入並去背捏臉系統的臉型與按鈕圖
+      for (const face of faceDatabase) {
+        const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
+        if (resolvedFace) {
+          face.img = await removeBlackBackgroundFromImage(resolvedFace, 28) || resolvedFace;
+        }
+        const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
+        if (resolvedBtn) {
+          face.btn = resolvedBtn;
+        }
+      }
+      applyFace(state.selectedFaceId, false);
+      renderFaceCreatorGrid();
 
       // 預設先穿上初始服裝
       applyDefaultOutfit();
@@ -983,15 +1051,83 @@ box-sizing: border-box;
     }
 
     // =========================================================================
-    // 3B. 衣服 / 卡片資料夾導覽與狀態檢視
+    // 3A. 捏臉系統 (Face Creator) 控制邏輯
     // =========================================================================
-    function toggleFolderExplorer() {
-      const panel = document.getElementById("folderExplorerPanel");
+    function toggleFaceCreator() {
+      const panel = document.getElementById("faceCreatorPanel");
       if (!panel) return;
       panel.classList.toggle("hidden");
       if (!panel.classList.contains("hidden")) {
-        renderFolderExplorer();
+        renderFaceCreatorGrid();
       }
+    }
+
+    function switchFaceTab(tab) {
+      state.faceCreatorTab = tab;
+      const tabMap = {
+        hairStyle: "faceTabHairStyle",
+        hairColor: "faceTabHairColor",
+        face: "faceTabFace",
+        eyeColor: "faceTabEyeColor"
+      };
+      const titleMap = {
+        hairStyle: "Hair Style（髮型）",
+        hairColor: "Hair Color（髮色）",
+        face: "Face（臉型選擇）",
+        eyeColor: "Eye Color（瞳色）"
+      };
+      Object.entries(tabMap).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = key === tab
+          ? "bg-pink-500 text-white shadow-sm py-1.5 px-1 rounded-xl transition"
+          : "bg-white text-pink-600 border border-pink-200 py-1.5 px-1 rounded-xl transition";
+      });
+      const titleEl = document.getElementById("faceCreatorTabTitle");
+      if (titleEl) titleEl.textContent = titleMap[tab] || "Face";
+      renderFaceCreatorGrid();
+    }
+
+    function applyFace(faceId, notify = true) {
+      const face = faceDatabase.find((f) => f.id === faceId);
+      if (!face) return;
+      state.selectedFaceId = faceId;
+      const layer = document.getElementById("faceLayer");
+      if (layer && face.img) {
+        layer.src = face.img;
+        layer.classList.remove("hidden");
+      }
+      renderFaceCreatorGrid();
+      if (notify) {
+        playEquipSound();
+        showToast(`已切換為「${face.name}」`, "success");
+      }
+    }
+
+    function renderFaceCreatorGrid() {
+      const grid = document.getElementById("faceCreatorGrid");
+      if (!grid) return;
+
+      if (state.faceCreatorTab !== "face") {
+        grid.innerHTML = `
+          <div class="col-span-3 text-center py-6 text-xs font-bold text-pink-400 bg-white/80 rounded-2xl border border-dashed border-pink-200">
+            ✨ 準備好圖片後，我就能幫你把這個分類也接上去！
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = faceDatabase.map((face) => {
+        const isSelected = state.selectedFaceId === face.id;
+        return `
+          <button type="button" onclick="applyFace('${face.id}', true)" class="rounded-2xl p-1.5 flex flex-col items-center gap-1 border-2 transition ${isSelected ? "border-pink-500 bg-pink-100 shadow-md ring-2 ring-pink-300" : "border-pink-200 bg-white hover:bg-pink-50"}">
+            <div class="w-16 h-16 rounded-xl overflow-hidden bg-pink-50 flex items-center justify-center">
+              <img src="${face.btn || face.img || ""}" alt="${face.name}" class="w-full h-full object-contain" />
+            </div>
+            <span class="text-[10px] font-black text-pink-700">${face.name}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     function filterFolderView(mode) {
