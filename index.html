@@ -229,6 +229,8 @@ box-sizing: border-box;
         </div>
 
         <!-- 特效容器 -->
+        <div id="fxContainer" class="absolute inset-0 pointer-events-none overflow-hidden z-25"></div>
+
         <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 z-0 -> 素體 z-10 -> 臉型 z-15 -> 鞋子/洋裝/上衣 z-20) -->
         <div id="characterStage" class="relative w-full h-full flex items-center justify-center select-none">
           <!-- 圖層 1: 去背後的後衣襬 (位於素體後方) -->
@@ -259,6 +261,9 @@ box-sizing: border-box;
           <div class="mt-2 bg-white/95 text-pink-600 font-black text-xs px-3.5 py-1 rounded-full shadow-md border border-pink-200 animate-bounce">
             ✨ 點一下卡片進行換裝！
           </div>
+        </div>
+      </section>
+
       <!-- 捏臉系統面板 (依設計圖：あたしのキャラクター / 4 大分類滾輪選擇) -->
       <section id="faceCreatorPanel" class="hidden bg-white rounded-3xl border-[3px] border-pink-400 shadow-lg overflow-hidden shrink-0">
         <!-- 粉紅菱格紋 + 金色緞帶標題列 -->
