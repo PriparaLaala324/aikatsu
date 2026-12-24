@@ -757,7 +757,7 @@ box-sizing: border-box;
       ctx.font = "bold 22px sans-serif";
       ctx.fillText(item.name || item.code, 180, 435);
 
-      badge.textContent = names.length > 0 ? `穿著中：${names.join(" ＋ ")}` : "初始服裝";
+      return canvas.toDataURL("image/png");
     }
 
     async function loadCardArtForOverlay(item) {
@@ -952,22 +952,6 @@ box-sizing: border-box;
       updateEquippedBadge();
       renderClosetGrid();
       showToast("已卸除服裝，回到初始穿搭", "info");
-    }
-      if (!silent) {
-        updateEquippedBadge();
-        renderClosetGrid();
-      }
-    }
-
-    function resetOutfit() {
-      unequipSlot("dress", true);
-      unequipSlot("top", true);
-      unequipSlot("skirt", true);
-      unequipSlot("shoes", true);
-      unequipSlot("accessory", true);
-      updateEquippedBadge();
-      renderClosetGrid();
-      showToast("已卸除服裝，回到素體狀態", "info");
     }
 
     function renderClosetGrid() {
