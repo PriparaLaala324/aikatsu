@@ -669,43 +669,54 @@ box-sizing: border-box;
       const bodyEl = document.getElementById("baseBodyLayer");
       if (bodyEl) {
         const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
-        const processedBody = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
-        bodyEl.src = processedBody || resolvedBodySrc || "素體.PNG";
+        bodyEl.src = resolvedBodySrc || "素體.PNG";
         bodyEl.onerror = () => {
           bodyEl.src = "素體.PNG";
         };
+        removeBlackBackgroundFromImage(resolvedBodySrc, 28).then((processedBody) => {
+          if (processedBody) bodyEl.src = processedBody;
+        });
       }
 
-      // 載入並去背初始服裝（上衣、褲子、鞋子）
-      for (const [slot, candidates] of Object.entries(DEFAULT_OUTFIT_CANDIDATES)) {
+      // 立刻顯示初始服裝（不等臉型載入），並在背景完成去背替換
+      const outfitPromises = Object.entries(DEFAULT_OUTFIT_CANDIDATES).map(async ([slot, candidates]) => {
         const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
-        if (resolvedSrc) {
-          const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
-          defaultOutfitData[slot] = processedSrc || resolvedSrc;
+        if (!resolvedSrc) return;
+        defaultOutfitData[slot] = resolvedSrc;
+        applyDefaultOutfit();
+        const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
+        if (processedSrc) {
+          defaultOutfitData[slot] = processedSrc;
+          // 若玩家還沒換上該部位的新衣服，才更新為去背版本
+          if (
+            (slot === "top" && !state.equippedTopCode && !state.equippedDressCode) ||
+            (slot === "skirt" && !state.equippedSkirtCode && !state.equippedDressCode) ||
+            (slot === "shoes" && !state.equippedShoesCode)
+          ) {
+            setLayerImage(
+              slot === "top" ? "topClothLayer" : slot === "skirt" ? "skirtClothLayer" : "shoesClothLayer",
+              processedSrc
+            );
+          }
         }
-      }
+      });
 
-      // 載入臉型按鈕路徑與「目前選中」的臉型（其他臉型等點擊切換時再去背）
-      for (const face of faceDatabase) {
+      // 臉型載入與初始服裝並行處理，避免卡住畫面
+      const facePromises = faceDatabase.map(async (face) => {
         const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
-        if (resolvedBtn) {
-          face.btn = resolvedBtn;
-        }
+        if (resolvedBtn) face.btn = resolvedBtn;
         if (face.id === state.selectedFaceId) {
           const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
           if (resolvedFace) {
-            face.img = await removeBlackBackgroundFromImage(resolvedFace, 28) || resolvedFace;
+            face.img = (await removeBlackBackgroundFromImage(resolvedFace, 28)) || resolvedFace;
             face._resolved = true;
+            await applyFace(state.selectedFaceId, false);
           }
         }
-      }
-      await applyFace(state.selectedFaceId, false);
+      });
+
+      await Promise.all([Promise.all(outfitPromises), Promise.all(facePromises)]);
       renderFaceCreatorGrid();
-
-      // 預設先穿上初始服裝
-      applyDefaultOutfit();
-
-      // 衣服清單直接先渲染，等真正要穿上去或掃描到時才做去背（大幅降低啟動記憶體）
       renderClosetGrid();
     }
 
