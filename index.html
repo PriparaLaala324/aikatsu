@@ -436,7 +436,7 @@ box-sizing: border-box;
 
   <script>
     // =========================================================================
-    // 1. 狀態與資料夾路徑產生器 (衣服/卡片 -> aikatsu -> 彈數 -> 分類 -> 檔名)
+    // 1. 狀態與資料夾路徑產生器
     // =========================================================================
     const state = {
       soundEnabled: true,
@@ -445,123 +445,49 @@ box-sizing: border-box;
       equippedSkirtCode: null,
       equippedShoesCode: null,
       equippedAccessoryCode: null,
-      selectedFaceId: "face1",
-      faceCreatorTab: "face",
       scannerRunning: false,
       html5QrCode: null,
-      pendingCardItem: null
+      pendingCardItem: null,
+      faceCreatorTab: "face",
+      selectedFaceId: "face1",
+      folderFilter: "all",
+      toastTimer: null
     };
 
     const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素體.JPG", "素體.jpg"];
 
-    // 捏臉系統資料庫（之後新增臉型3、4只要往下加就好）
-    const faceDatabase = [
-      {
-        id: "face1",
-        name: "臉型1",
-        imgCandidates: [
-          "創oc/臉型/臉型1.PNG",
-          "創oc/臉型/臉型1.png",
-          "創oc/臉型/臉型1.JPG",
-          "創oc/臉型/臉型1.jpg",
-          "臉型1.PNG",
-          "臉型1.png"
-        ],
-        btnCandidates: [
-          "創oc/臉型/臉型1按鈕.PNG",
-          "創oc/臉型/臉型1按鈕.png",
-          "創oc/臉型/臉型1按鈕.JPG",
-          "創oc/臉型/臉型1按鈕.jpg",
-          "臉型1按鈕.PNG",
-          "臉型1按鈕.png"
-        ],
-        img: null,
-        btn: null
-      },
-      {
-        id: "face2",
-        name: "臉型2",
-        imgCandidates: [
-          "創oc/臉型/臉型2.PNG",
-          "創oc/臉型/臉型2.png",
-          "創oc/臉型/臉型2.JPG",
-          "創oc/臉型/臉型2.jpg",
-          "臉型2.PNG",
-          "臉型2.png"
-        ],
-        btnCandidates: [
-          "創oc/臉型/臉型2按鈕.PNG",
-          "創oc/臉型/臉型2按鈕.png",
-          "創oc/臉型/臉型2按鈕.JPG",
-          "創oc/臉型/臉型2按鈕.jpg",
-          "臉型2按鈕.PNG",
-          "臉型2按鈕.png"
-        ],
-        img: null,
-        btn: null
-      }
-    ];
     const DEFAULT_OUTFIT_CANDIDATES = {
       top: ["初始上衣.PNG", "初始上衣.png", "初始上衣.JPG", "初始上衣.jpg"],
       skirt: ["初始褲子.PNG", "初始褲子.png", "初始褲子.JPG", "初始褲子.jpg"],
       shoes: ["初始鞋子.PNG", "初始鞋子.png", "初始鞋子.JPG", "初始鞋子.jpg"]
     };
+
     const defaultOutfitData = {
       top: null,
       skirt: null,
       shoes: null
     };
 
-    // 根據系列、部位與檔名，自動組出衣服、後衣襬、卡片的三串備援路徑（不用再手寫那三串）
-    function buildCardAssetPaths({ series, category, fileName, backFileName = null }) {
-      const baseNoExt = fileName.replace(/\.(png|jpg|jpeg|webp)$/i, "");
-      const clothDir = `衣服/aikatsu/${series}/${category}`;
-      const cardDir = `卡片/aikatsu/${series}/${category}`;
-
-      const exts = [".PNG", ".png", ".JPG", ".jpg"];
-      const imgCandidates = [
-        ...exts.map((ext) => `${clothDir}/${baseNoExt}${ext}`),
-        ...exts.map((ext) => `${baseNoExt}${ext}`)
-      ];
-
-      const backCandidates = backFileName
-        ? (() => {
-            const backBase = backFileName.replace(/\.(png|jpg|jpeg|webp)$/i, "");
-            return [
-              ...exts.map((ext) => `${clothDir}/${backBase}${ext}`),
-              ...exts.map((ext) => `${backBase}${ext}`)
-            ];
-          })()
-        : [];
-
-      const cardImgCandidates = [
-        ...exts.map((ext) => `${cardDir}/${baseNoExt}_card${ext}`),
-        ...exts.map((ext) => `${baseNoExt}_card${ext}`)
-      ];
-
-      return {
-        img: imgCandidates[0],
-        backImg: backCandidates[0] || null,
-        cardImg: cardImgCandidates[0],
-        imgCandidates,
-        backImgCandidates: backCandidates,
-        cardImgCandidates
-      };
-    }
-
-    function createCardEntry(config) {
-      const paths = buildCardAssetPaths(config);
-      return {
-        code: config.code,
-        shortCode: config.shortCode || config.code,
-        cardNo: config.cardNo || config.code,
-        name: config.name,
-        type: config.type,
-        rarity: config.rarity || "N",
-        ...paths,
-        unlocked: config.unlocked !== false
-      };
-    }
+    const faceDatabase = [
+      {
+        id: "face1",
+        name: "臉型1",
+        imgCandidates: ["創oc/臉型/臉型1.PNG", "創oc/臉型/臉型1.png", "創oc/臉型/臉型1.JPG", "創oc/臉型/臉型1.jpg", "臉型1.PNG", "臉型1.png"],
+        btnCandidates: ["創oc/臉型/臉型1按鈕.PNG", "創oc/臉型/臉型1按鈕.png", "創oc/臉型/臉型1按鈕.JPG", "創oc/臉型/臉型1按鈕.jpg", "臉型1按鈕.PNG", "臉型1按鈕.png"],
+        img: null,
+        btn: null,
+        _resolved: false
+      },
+      {
+        id: "face2",
+        name: "臉型2",
+        imgCandidates: ["創oc/臉型/臉型2.PNG", "創oc/臉型/臉型2.png", "創oc/臉型/臉型2.JPG", "創oc/臉型/臉型2.jpg", "臉型2.PNG", "臉型2.png"],
+        btnCandidates: ["創oc/臉型/臉型2按鈕.PNG", "創oc/臉型/臉型2按鈕.png", "創oc/臉型/臉型2按鈕.JPG", "創oc/臉型/臉型2按鈕.jpg", "臉型2按鈕.PNG", "臉型2按鈕.png"],
+        img: null,
+        btn: null,
+        _resolved: false
+      }
+    ];
 
     const clothesDatabase = {
       B007: {
@@ -686,9 +612,9 @@ box-sizing: border-box;
     }
 
     // =========================================================================
-    // 2. 圖片載入與黑底去背
+    // 2. 圖片載入與黑底去背 (加入尺寸上限避免手機記憶體爆掉)
     // =========================================================================
-    function removeBlackBackgroundFromImage(src, threshold = 28) {
+    function removeBlackBackgroundFromImage(src, threshold = 28, maxDim = 900) {
       return new Promise((resolve) => {
         if (!src) {
           resolve("");
@@ -698,11 +624,14 @@ box-sizing: border-box;
         img.crossOrigin = "anonymous";
         img.onload = () => {
           try {
+            const origW = img.naturalWidth || img.width;
+            const origH = img.naturalHeight || img.height;
+            const scale = Math.min(1, maxDim / Math.max(origW, origH));
             const canvas = document.createElement("canvas");
-            canvas.width = img.naturalWidth || img.width;
-            canvas.height = img.naturalHeight || img.height;
+            canvas.width = Math.max(1, Math.round(origW * scale));
+            canvas.height = Math.max(1, Math.round(origH * scale));
             const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const data = imgData.data;
             for (let i = 0; i < data.length; i += 4) {
@@ -756,33 +685,27 @@ box-sizing: border-box;
         }
       }
 
-      // 載入並去背捏臉系統的臉型與按鈕圖
+      // 載入臉型按鈕路徑與「目前選中」的臉型（其他臉型等點擊切換時再去背）
       for (const face of faceDatabase) {
-        const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
-        if (resolvedFace) {
-          face.img = await removeBlackBackgroundFromImage(resolvedFace, 28) || resolvedFace;
-        }
         const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
         if (resolvedBtn) {
           face.btn = resolvedBtn;
         }
+        if (face.id === state.selectedFaceId) {
+          const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
+          if (resolvedFace) {
+            face.img = await removeBlackBackgroundFromImage(resolvedFace, 28) || resolvedFace;
+            face._resolved = true;
+          }
+        }
       }
-      applyFace(state.selectedFaceId, false);
+      await applyFace(state.selectedFaceId, false);
       renderFaceCreatorGrid();
 
       // 預設先穿上初始服裝
       applyDefaultOutfit();
 
-      for (const item of Object.values(clothesDatabase)) {
-        if (item.img) {
-          const processedFront = await removeBlackBackgroundFromImage(item.img, 28);
-          item.img = processedFront || item.img;
-        }
-        if (item.backImg) {
-          const processedBack = await removeBlackBackgroundFromImage(item.backImg, 28);
-          item.backImg = processedBack || item.backImg;
-        }
-      }
+      // 衣服清單直接先渲染，等真正要穿上去或掃描到時才做去背（大幅降低啟動記憶體）
       renderClosetGrid();
     }
 
@@ -1089,14 +1012,21 @@ box-sizing: border-box;
           : "bg-white text-pink-600 border border-pink-200 py-1.5 px-1 rounded-xl transition";
       });
       const titleEl = document.getElementById("faceCreatorTabTitle");
-      if (titleEl) titleEl.textContent = titleMap[tab] || "Face";
+      if (titleEl) titleEl.textContent = titleMap[tab] || "";
       renderFaceCreatorGrid();
     }
 
-    function applyFace(faceId, notify = true) {
+    async function applyFace(faceId, notify = true) {
       const face = faceDatabase.find((f) => f.id === faceId);
       if (!face) return;
       state.selectedFaceId = faceId;
+      if (!face._resolved) {
+        const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
+        if (resolvedFace) {
+          face.img = await removeBlackBackgroundFromImage(resolvedFace, 28) || resolvedFace;
+          face._resolved = true;
+        }
+      }
       const layer = document.getElementById("faceLayer");
       if (layer && face.img) {
         layer.src = face.img;
