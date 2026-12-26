@@ -26,7 +26,7 @@ box-sizing: border-box;
     .aikatsu-phone-frame {
       width: 100%;
       max-width: 480px;
-      min-height: 100dvh;
+      height: 100dvh;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -109,9 +109,105 @@ box-sizing: border-box;
     .page-frame-layer {
       position: relative;
       width: 100%;
-      border-radius: 24px;
+      height: 100%;
       overflow: hidden;
-      min-height: 520px;
+    }
+
+    .frame-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .frame-border-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .frame-banner-img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .back-arrow-btn {
+      position: absolute;
+      top: 9.5%;
+      left: 5.5%;
+      width: 56px;
+      height: 40px;
+      z-index: 35;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .back-arrow-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .scan-card-trigger {
+      position: relative;
+      z-index: 25;
+      width: 112px;
+      aspect-ratio: 3 / 4.2;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #ffffff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+      background: linear-gradient(90deg, #f472b6 0 50%, #38bdf8 50% 100%);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      padding: 0;
+    }
+
+    .scan-card-trigger span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .scan-card-trigger span:nth-child(3) { background: #a855f7; }
+    .scan-card-trigger span:nth-child(4) { background: #eab308; }
+
+    .p4-title-ribbon {
+      position: absolute;
+      top: 2.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      pointer-events: none;
+      background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+      color: #854d0e;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 6px 28px;
+      border-radius: 10px;
+      border: 2px solid #fef08a;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+      white-space: nowrap;
     }
 
     .frame-bg-img {
@@ -273,46 +369,53 @@ box-sizing: border-box;
       box-shadow: 0 4px 12px rgba(255, 105, 180, 0.18);
       transition: all 0.2s ease;
     }
-    <!-- 核心換裝舞台區 (P.4 フィッティングルーム / P.3 カードスキャン / P.3-1 出卡) -->
-    <main class="flex-1 flex flex-col px-2.5 pt-1.5 pb-2.5 gap-2">
-      <section id="p4FittingSection" class="page-frame-layer shadow-inner shrink-0">
+
+    .aikatsu-card.equipped {
+      border-color: #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.25);
+    }
+
+    .btn-aikatsu {
+      background: linear-gradient(180deg, #ff7eb3 0%, #ec4899 100%);
+      box-shadow: 0 4px 0 #be185d;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-aikatsu:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #be185d;
+    }
+  </style>
+</head>
+<body>
+  <div class="aikatsu-phone-frame">
+    <!-- 隱藏提示列（僅保留程式呼叫相容，不顯示多餘文字） -->
+    <div id="toastBanner" class="hidden">
+      <span id="toastIcon"></span>
+      <span id="toastMessage"></span>
+    </div>
+
+    <!-- ===================== P.4 フィッティングルーム ===================== -->
+    <main id="pageFitting" class="w-full h-full">
+      <section id="p4FittingSection" class="page-frame-layer">
         <!-- 圖五：背景.PNG -->
         <img id="p4BgImg" alt="背景" class="frame-bg-img" />
         <!-- 圖六：編筐.PNG -->
         <img id="p4FrameImg" alt="編筐" class="frame-border-img" />
-        <!-- 頂部橫幅區 (P.4 標題 / 圖四 上一頁.PNG) -->
-        <button type="button" onclick="switchWorkspaceMode('scan')" class="back-arrow-btn" title="回上一頁">
+        <!-- 圖四：上一頁.PNG -->
+        <button type="button" onclick="switchAppPage('scan')" class="back-arrow-btn" title="回上一頁">
           <img id="p4BackImg" alt="上一頁" />
         </button>
-        <div class="relative z-30 pt-3 flex items-center justify-center pointer-events-none">
-          <span class="bg-gradient-to-b from-amber-200 to-amber-400 text-amber-950 font-black text-xs px-5 py-1 rounded-full border-2 border-amber-100 shadow">
-            フィッティングルーム
-          </span>
-        </div>
-
-        <!-- 舞台角落裝飾 -->
-        <div class="absolute top-14 left-3 flex items-center gap-1.5 bg-white/85 backdrop-blur-sm px-2.5 py-1 rounded-full border border-pink-200 shadow-sm z-25">
-          <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
-          <span class="text-[11px] font-bold text-pink-600">STAGE DRESS-UP</span>
-        </div>
-
-        <!-- 目前穿著狀態標籤 -->
-        <div id="equippedBadge" class="absolute top-14 right-3 bg-pink-500/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-25">
-          素體狀態
-        </div>
+        <div class="p4-title-ribbon">フィッティングルーム</div>
 
         <!-- 特效容器 -->
         <div id="fxContainer" class="absolute inset-0 pointer-events-none overflow-hidden z-25"></div>
 
-        <!-- 角色圖層疊合舞台 (同比例畫布精準對齊：後衣襬 z-0 -> 素體 z-10 -> 臉型 z-15 -> 鞋子/洋裝/上衣 z-20) -->
-        <div id="characterStage" class="relative w-full h-full min-h-[430px] flex items-center justify-center select-none z-10">
-          <!-- 圖層 1: 去背後的後衣襬 (位於素體後方) -->
+        <!-- 角色圖層疊合舞台 -->
+        <div id="characterStage" class="relative w-full h-full flex items-center justify-center select-none z-10">
           <img id="backClothLayer" alt="後衣襬圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-0" />
-          <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
           <img id="baseBodyLayer" alt="偶像素體" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
-          <!-- 圖層 2.5: 臉型圖層 (位於素體前方、服裝/前髮下方) -->
           <img id="faceLayer" alt="角色臉型" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-[15]" />
-          <!-- 圖層 3: 去背後的服裝圖層 (位於素體前方，與素體同尺寸畫布精準疊合) -->
           <div id="frontClothContainer" class="absolute inset-0 w-full h-full pointer-events-none z-20 transition-transform duration-150">
             <img id="shoesClothLayer" alt="鞋子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
             <img id="skirtClothLayer" alt="裙子圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none" />
@@ -322,9 +425,11 @@ box-sizing: border-box;
           </div>
         </div>
       </section>
+    </main>
 
-      <!-- P.3 カードスキャン / P.3-1 掃描出卡頁 -->
-      <section id="p3ScanSection" class="hidden page-frame-layer shadow-inner shrink-0">
+    <!-- ===================== P.3 カードスキャン / P.3-1 掃描出卡頁 ===================== -->
+    <main id="pageScan" class="hidden w-full h-full">
+      <section id="p3ScanSection" class="page-frame-layer">
         <!-- 圖七：背景掃描.PNG -->
         <img id="p3ScanBgImg" alt="背景掃描" class="frame-bg-img" />
         <!-- 圖六：編筐.PNG -->
@@ -332,15 +437,76 @@ box-sizing: border-box;
         <!-- 圖八：掃描卡片橫幅.PNG -->
         <img id="p3BannerImg" alt="掃描卡片橫幅" class="frame-banner-img" />
         <!-- 圖四：上一頁.PNG -->
-        <button type="button" onclick="switchWorkspaceMode('fitting')" class="back-arrow-btn" title="回上一頁">
+        <button type="button" onclick="switchAppPage('fitting')" class="back-arrow-btn" title="回上一頁">
+          <img id="p3BackImg" alt="上一頁" />
+        </button>
+
+        <!-- 中央灰色圓角掃描區域 + 下方卡片觸發 -->
+        <div class="relative z-10 w-full h-full flex flex-col items-center justify-center gap-8 pt-8">
+          <div id="scannerWrapper" class="relative w-[62%] max-w-[290px] aspect-square rounded-[28px] overflow-hidden bg-[#c7c7c7] flex items-center justify-center shadow-inner">
+            <div id="qrReader" class="w-full h-full"></div>
+          </div>
+
+          <button type="button" onclick="toggleCameraScanner()" class="scan-card-trigger" title="開啟/關閉鏡頭掃描">
+            <span>♡</span>
+            <span>♢</span>
+            <span>♤</span>
+            <span>♧</span>
+          </button>
+        </div>
+
+        <!-- P.3-1 掃描完成後浮現的偶像卡片展示層 (50% 黑色遮罩 + 從下往上滑入 + 閃亮動畫) -->
+        <div id="scannedCardOverlay" onclick="confirmScannedCardAndDressUp()" class="hidden absolute inset-0 bg-black/50 z-30 flex flex-col items-center justify-center p-6 cursor-pointer select-none overflow-hidden">
+          <img id="p3OverlayBannerImg" alt="掃描卡片橫幅" class="frame-banner-img" />
+          <img id="p3OverlayFrameImg" alt="編筐" class="frame-border-img" />
+          <div id="scannedCardVisual" class="relative w-[64%] max-w-[280px] rounded-2xl overflow-hidden border-[3px] border-amber-200 shadow-2xl z-35">
+            <div class="card-shine-bar"></div>
+            <img id="scannedCardArtImg" alt="掃描卡片圖面" class="w-full aspect-[3/4.3] object-cover block" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 隱藏相容容器 -->
+    <div id="qrFileReaderHidden" class="hidden"></div>
+    <div id="faceCreatorPanel" class="hidden">
+      <div id="faceCreatorGrid"></div>
+      <div id="faceCreatorTabTitle"></div>
+    </div>
+    <div id="folderExplorerList" class="hidden"></div>
+    <div id="closetGrid" class="hidden"></div>
+    <span id="closetCount" class="hidden"></span>
+    <div id="equippedBadge" class="hidden"></div>
+    <span id="soundIcon" class="hidden"></span>
+    <div id="debugRawUrl" class="hidden"></div>
+    <div id="debugExtractedCode" class="hidden"></div>
+  </div>
+
+  <!-- 2016 台版舊連結攔截 Modal -->
+  <div id="legacy2016Modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    </main>
+
+    <!-- ===================== P.3 カードスキャン / P.3-1 掃描出卡頁 ===================== -->
+    <main id="pageScan" class="hidden flex-1 flex flex-col px-2.5 pt-1.5 pb-2.5 gap-2">
+      <section id="p3ScanSection" class="page-frame-layer shadow-inner shrink-0">
+        <!-- 圖七：背景掃描.PNG -->
+        <img id="p3ScanBgImg" alt="背景掃描" class="frame-bg-img" />
+        <!-- 圖六：編筐.PNG -->
+        <img id="p3FrameImg" alt="編筐" class="frame-border-img" />
+        <!-- 圖八：掃描卡片橫幅.PNG -->
+        <img id="p3BannerImg" alt="掃描卡片橫幅" class="frame-banner-img" />
+        <!-- 圖四：上一頁.PNG -->
+        <button type="button" onclick="switchAppPage('fitting')" class="back-arrow-btn" title="回上一頁">
           <img id="p3BackImg" alt="上一頁" />
         </button>
 
         <!-- 掃描區域 (對應 P.3 灰色圓角框位置) -->
         <div class="relative z-10 pt-24 px-8 pb-24 flex flex-col items-center justify-between min-h-[520px]">
-          <div id="scannerWrapper" class="w-full max-w-[290px] aspect-square rounded-3xl overflow-hidden border-2 border-amber-300/80 bg-slate-300/90 flex items-center justify-center shadow-inner">
-            <div id="qrReaderViewport" class="w-full h-full flex items-center justify-center">
-              <div id="qrReader" class="w-full"></div>
+          <div id="scannerWrapper" class="relative w-full max-w-[290px] aspect-square rounded-3xl overflow-hidden border-2 border-amber-300/80 bg-slate-300/90 flex items-center justify-center shadow-inner">
+            <div id="qrReader" class="w-full h-full"></div>
+            <div id="scannerIdleHint" class="absolute inset-0 flex flex-col items-center justify-center text-slate-700 text-xs font-bold gap-2 p-4 text-center pointer-events-none">
+              <span class="text-3xl">📷</span>
+              <span>點擊下方按鈕開啟鏡頭<br/>掃描偶活卡片 QR Code</span>
             </div>
           </div>
 
@@ -368,46 +534,8 @@ box-sizing: border-box;
         </div>
       </section>
 
-      <!-- P.4 底部操作與數位卡冊區 -->
-      <section class="bg-white/90 rounded-3xl p-2.5 border-2 border-pink-200 shadow-sm flex-1 flex flex-col min-h-0">
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-black text-pink-600 flex items-center gap-1.5">
-            <span>👗</span> 數位卡冊 / 衣櫃
-          </h2>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="resetOutfit()" class="bg-pink-100 hover:bg-pink-200 text-pink-700 text-[10px] font-bold px-2 py-0.5 rounded-full transition">
-              卸除服裝
-            </button>
-            <span id="closetCount" class="text-[10px] font-bold text-pink-500 bg-pink-50 px-2 py-0.5 rounded-full">已收錄 4 張</span>
-          </div>
-        </div>
-        <div id="closetGrid" class="grid grid-cols-3 gap-2">
-          <!-- 由 JavaScript 動態渲染 -->
-        </div>
-      </section>
-    </main>
-
-    <!-- ===================== P.3 カードスキャン (掃描卡片頁面) ===================== -->
-    <main id="pageScan" class="hidden relative z-10 flex-1 flex flex-col items-center px-6 pt-3 pb-6 gap-3 overflow-y-auto">
-      <!-- 掃描區域 (對齊 背景掃描.PNG 的中央方框) -->
-      <div class="w-full max-w-[290px] aspect-square rounded-3xl overflow-hidden border-[3px] border-amber-300 bg-black/75 shadow-inner flex items-center justify-center relative mt-2">
-        <div id="qrReader" class="w-full h-full"></div>
-        <div id="scannerIdleHint" class="absolute inset-0 flex flex-col items-center justify-center text-white/90 text-xs font-bold gap-2 p-4 text-center">
-          <span class="text-3xl">📷</span>
-          <span>點擊下方按鈕開啟鏡頭<br/>掃描偶活卡片 QR Code</span>
-        </div>
       <!-- QR Code 掃描與測試控制區 -->
       <section class="bg-white/95 rounded-3xl p-2.5 border-2 border-pink-200 shadow-sm space-y-2 shrink-0">
-        <!-- 主要按鈕列：切換 P.3 掃描頁 vs P.4 試衣間 -->
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="switchWorkspaceMode('scan')" class="btn-aikatsu text-white font-black text-xs py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5">
-            <span>📸</span> <span>前往 P.3 掃描頁</span>
-          </button>
-          <button type="button" onclick="switchWorkspaceMode('fitting')" class="bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-400 hover:to-amber-500 text-amber-950 font-black text-xs py-2.5 px-3 rounded-2xl shadow-[0_4px_0_#d97706] active:translate-y-0.5 transition flex items-center justify-center gap-1.5">
-            <span>👗</span> <span>前往 P.4 試衣間</span>
-          </button>
-        </div>
-
         <!-- 備用：拍照/選圖掃 QR Code -->
         <label class="w-full cursor-pointer bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-bold text-[11px] py-1.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition">
           <span>🖼️</span> <span>鏡頭對不到時：改用拍照或選擇 QR Code 圖片</span>
@@ -428,24 +556,12 @@ box-sizing: border-box;
           </button>
         </div>
 
-        <div class="text-center text-amber-600 font-black text-lg animate-bounce pt-1">⬆</div>
         <div id="scanDebugBox" class="bg-white/80 border border-pink-100 rounded-xl px-2 py-1 text-[10px] text-slate-600 font-mono">
           <div id="debugRawUrl" class="truncate text-slate-500">尚未掃描卡片</div>
           <div id="debugExtractedCode" class="text-pink-600 font-bold">截取識別碼：—</div>
         </div>
-      </div>
+      </section>
     </main>
-
-    <!-- ===================== P.3-1 掃描結果浮現層 (50% 黑底 + 由下往上滑入閃亮動畫) ===================== -->
-    <div id="scannedCardOverlay" onclick="confirmScannedCardAndDressUp()" class="hidden fixed inset-0 mx-auto max-w-[480px] bg-black/50 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center p-6 cursor-pointer select-none overflow-hidden">
-      <div id="scannedCardVisual" class="relative w-56 rounded-2xl overflow-hidden border-[3px] border-amber-200 bg-gradient-to-b from-amber-100 via-pink-50 to-rose-100 shadow-2xl">
-        <div class="card-shine-bar"></div>
-        <img id="scannedCardArtImg" alt="掃描卡片圖面" class="w-full h-80 object-cover block" />
-      </div>
-      <div class="mt-4 bg-white/95 text-pink-600 font-black text-xs px-4 py-1.5 rounded-full shadow-md border border-pink-200 animate-bounce">
-        ✨ 點擊畫面穿上並回到試衣間！
-      </div>
-    </div>
 
     <!-- 隱藏的捏臉面板容器 (暫時不顯示，避免 JS 報錯) -->
     <div id="faceCreatorPanel" class="hidden">
@@ -674,8 +790,8 @@ box-sizing: border-box;
 
     function toggleSound() {
       state.soundEnabled = !state.soundEnabled;
-      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
-      showToast(state.soundEnabled ? "音效已開啟" : "音效已靜音", "info");
+      const el = document.getElementById("soundIcon");
+      if (el) el.textContent = state.soundEnabled ? "🔊" : "🔇";
     }
 
     // =========================================================================
@@ -735,381 +851,99 @@ box-sizing: border-box;
     async function initStageAssets() {
       const bodyEl = document.getElementById("baseBodyLayer");
 
-      // 直接以圖片名稱載入 P.3 / P.3-1 / P.4 素材（黑底素材自動去黑底）
-      const uiEntriesPromise = Promise.all(
-        Object.entries(UI_ASSET_CANDIDATES).map(async ([key, candidates]) => {
-          const fallbackName = candidates[0] || "";
-          const resolvedSrc = await resolveFirstAvailableImage(candidates, fallbackName);
-          if (!resolvedSrc) return [key, null];
-          const needsRemoveBlack = key === "frame" || key === "bgScan" || key === "scanBanner";
-          const finalSrc = needsRemoveBlack
-            ? (await removeBlackBackgroundFromImage(resolvedSrc, 28)) || resolvedSrc
-            : resolvedSrc;
-          return [key, finalSrc];
-        })
-      );
+      try {
+        // 直接以圖片名稱載入 P.3 / P.3-1 / P.4 素材（黑底素材自動去黑底）
+        const uiEntriesPromise = Promise.all(
+          Object.entries(UI_ASSET_CANDIDATES).map(async ([key, candidates]) => {
+            const fallbackName = candidates[0] || "";
+            const resolvedSrc = await resolveFirstAvailableImage(candidates, fallbackName);
+            if (!resolvedSrc) return [key, null];
+            const needsRemoveBlack = key === "frame" || key === "bgScan" || key === "scanBanner";
+            const finalSrc = needsRemoveBlack
+              ? (await removeBlackBackgroundFromImage(resolvedSrc, 28)) || resolvedSrc
+              : resolvedSrc;
+            return [key, finalSrc];
+          })
+        );
 
-      // 並行載入並去背「素體」與「初始上衣/褲子/鞋子」，全部準備好才同時顯示，避免素體先裸體閃出來
-      const bodyPromise = (async () => {
-        const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
-        const processedBody = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
-        return processedBody || resolvedBodySrc || "素體.PNG";
-      })();
+        // 並行載入並去背「素體」與「初始上衣/褲子/鞋子」，全部準備好才同時顯示，避免素體先裸體閃出來
+        const bodyPromise = (async () => {
+          const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
+          const processedBody = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
+          return processedBody || resolvedBodySrc || "素體.PNG";
+        })();
 
-      const outfitEntriesPromise = Promise.all(
-        Object.entries(DEFAULT_OUTFIT_CANDIDATES).map(async ([slot, candidates]) => {
-          const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
-          if (!resolvedSrc) return [slot, null];
-          const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
-          return [slot, processedSrc || resolvedSrc];
-        })
-      );
+        const outfitEntriesPromise = Promise.all(
+          Object.entries(DEFAULT_OUTFIT_CANDIDATES).map(async ([slot, candidates]) => {
+            const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
+            if (!resolvedSrc) return [slot, null];
+            const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
+            return [slot, processedSrc || resolvedSrc];
+          })
+        );
 
-      // 臉型載入與初始穿搭同時進行
-      const facePromises = faceDatabase.map(async (face) => {
-        const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
-        if (resolvedBtn) face.btn = resolvedBtn;
-        if (face.id === state.selectedFaceId) {
-          const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
-          if (resolvedFace) {
-            face.img = (await removeBlackBackgroundFromImage(resolvedFace, 28)) || resolvedFace;
-            face._resolved = true;
+        // 臉型載入與初始穿搭同時進行
+        const facePromises = faceDatabase.map(async (face) => {
+          const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
+          if (resolvedBtn) face.btn = resolvedBtn;
+          if (face.id === state.selectedFaceId) {
+            const resolvedFace = await resolveFirstAvailableImage(face.imgCandidates, null);
+            if (resolvedFace) {
+              face.img = (await removeBlackBackgroundFromImage(resolvedFace, 28)) || resolvedFace;
+              face._resolved = true;
+            }
           }
-        }
-      });
+        });
 
-      const [uiEntries, finalBodySrc, outfitEntries] = await Promise.all([
-        uiEntriesPromise,
-        bodyPromise,
-        outfitEntriesPromise,
-        Promise.all(facePromises)
-      ]);
+        const [uiEntries, finalBodySrc, outfitEntries] = await Promise.all([
+          uiEntriesPromise,
+          bodyPromise,
+          outfitEntriesPromise,
+          Promise.all(facePromises)
+        ]);
 
-      uiEntries.forEach(([key, src]) => {
-        if (src) uiAssetData[key] = src;
-      });
+        uiEntries.forEach(([key, src]) => {
+          if (src) uiAssetData[key] = src;
+        });
 
-      const bindImg = (id, src) => {
-        const el = document.getElementById(id);
-        if (el && src) el.src = src;
-      };
-      bindImg("p4BackImg", uiAssetData.back);
-      bindImg("p3BackImg", uiAssetData.back);
-      bindImg("p4BgImg", uiAssetData.bgFitting);
-      bindImg("p4FrameImg", uiAssetData.frame);
-      bindImg("p3FrameImg", uiAssetData.frame);
-      bindImg("p3OverlayFrameImg", uiAssetData.frame);
-      bindImg("p3ScanBgImg", uiAssetData.bgScan);
-      bindImg("p3BannerImg", uiAssetData.scanBanner);
-      bindImg("p3OverlayBannerImg", uiAssetData.scanBanner);
-
-      const backImg = document.getElementById("uiBackImg");
-      if (backImg && uiAssetData.back) backImg.src = uiAssetData.back;
-      const frameImg = document.getElementById("uiFrameLayer");
-      if (frameImg && uiAssetData.frame) frameImg.src = uiAssetData.frame;
-      const scanBannerImg = document.getElementById("uiScanBannerLayer");
-      if (scanBannerImg && uiAssetData.scanBanner) scanBannerImg.src = uiAssetData.scanBanner;
-
-      switchAppPage("fitting");
-
-      outfitEntries.forEach(([slot, src]) => {
-        if (src) defaultOutfitData[slot] = src;
-      });
-
-      if (bodyEl && finalBodySrc) {
-        bodyEl.src = finalBodySrc;
-        bodyEl.onerror = () => {
-          bodyEl.src = "素體.PNG";
+        const bindImg = (id, src) => {
+          const el = document.getElementById(id);
+          if (el && src) el.src = src;
         };
-      }
+        bindImg("p4BackImg", uiAssetData.back);
+        bindImg("p3BackImg", uiAssetData.back);
+        bindImg("p4BgImg", uiAssetData.bgFitting);
+        bindImg("p4FrameImg", uiAssetData.frame);
+        bindImg("p3FrameImg", uiAssetData.frame);
+        bindImg("p3OverlayFrameImg", uiAssetData.frame);
+        bindImg("p3ScanBgImg", uiAssetData.bgScan);
+        bindImg("p3BannerImg", uiAssetData.scanBanner);
+        bindImg("p3OverlayBannerImg", uiAssetData.scanBanner);
 
-      // 在同一個畫面幀把素體、初始衣服、臉型一起顯示出來
-      if (bodyEl) bodyEl.classList.remove("hidden");
-      applyDefaultOutfit();
-      await applyFace(state.selectedFaceId, false);
-
-      renderFaceCreatorGrid();
-      renderClosetGrid();
-    }
-
-    function switchAppPage(page) {
-      state.currentPage = page;
-      const pageFitting = document.getElementById("pageFitting");
-      const pageScan = document.getElementById("pageScan");
-      const tabFitting = document.getElementById("tabBtnFitting");
-      const tabScan = document.getElementById("tabBtnScan");
-      const bgLayer = document.getElementById("uiBgLayer");
-      const scanBanner = document.getElementById("uiScanBannerLayer");
-      const fittingBanner = document.getElementById("uiFittingBanner");
-
-      if (page === "scan") {
-        pageFitting?.classList.add("hidden");
-        pageScan?.classList.remove("hidden");
-        scanBanner?.classList.remove("hidden");
-        fittingBanner?.classList.add("hidden");
-        if (bgLayer && uiAssetData.bgScan) bgLayer.src = uiAssetData.bgScan;
-        if (tabScan) tabScan.className = "bg-pink-500 text-white font-black text-[11px] px-3 py-1 rounded-full shadow border border-white/80 transition";
-        if (tabFitting) tabFitting.className = "bg-white/90 text-pink-600 font-black text-[11px] px-3 py-1 rounded-full shadow border border-pink-200 transition";
-      } else {
-        if (state.scannerRunning) stopCameraScanner();
-        pageScan?.classList.add("hidden");
-        pageFitting?.classList.remove("hidden");
-        scanBanner?.classList.add("hidden");
-        fittingBanner?.classList.remove("hidden");
-        if (bgLayer && uiAssetData.bgFitting) bgLayer.src = uiAssetData.bgFitting;
-        if (tabFitting) tabFitting.className = "bg-pink-500 text-white font-black text-[11px] px-3 py-1 rounded-full shadow border border-white/80 transition";
-        if (tabScan) tabScan.className = "bg-white/90 text-pink-600 font-black text-[11px] px-3 py-1 rounded-full shadow border border-pink-200 transition";
-      }
-    }
-
-    function handleTopBackButton() {
-      if (state.currentPage === "scan") {
         switchAppPage("fitting");
-      } else {
-        switchAppPage("scan");
-      }
-    }
 
-    function applyDefaultOutfit() {
-      if (defaultOutfitData.top) {
-        setLayerImage("topClothLayer", defaultOutfitData.top, false);
-      }
-      if (defaultOutfitData.skirt) {
-        setLayerImage("skirtClothLayer", defaultOutfitData.skirt, false);
-      }
-      if (defaultOutfitData.shoes) {
-        setLayerImage("shoesClothLayer", defaultOutfitData.shoes, false);
-      }
-      updateEquippedBadge();
-    }
+        outfitEntries.forEach(([slot, src]) => {
+          if (src) defaultOutfitData[slot] = src;
+        });
 
-    // =========================================================================
-    // 3. 出卡滑入動畫、換裝特效、卡冊渲染與重置
-    // =========================================================================
-    function buildFallbackCardDataUrl(item) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 360;
-      canvas.height = 500;
-      const ctx = canvas.getContext("2d");
-
-      const grad = ctx.createLinearGradient(0, 0, 360, 500);
-      grad.addColorStop(0, "#fff3b0");
-      grad.addColorStop(0.5, "#ffe5f1");
-      grad.addColorStop(1, "#ffd1e6");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 360, 500);
-
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(14, 14, 332, 472);
-
-      ctx.fillStyle = "#ec4899";
-      ctx.fillRect(28, 28, 304, 44);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 20px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`AIKATSU! CARD  ${item.cardNo || item.code}`, 180, 57);
-
-      ctx.fillStyle = "#be185d";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText(item.name || item.code, 180, 435);
-
-      return canvas.toDataURL("image/png");
-    }
-
-    async function loadCardArtForOverlay(item) {
-      if (!item || !item.cardImg) return buildFallbackCardDataUrl(item || {});
-      return await resolveFirstAvailableImage([item.cardImg], buildFallbackCardDataUrl(item));
-    }
-
-    function switchWorkspaceMode(mode) {
-      const p4 = document.getElementById("p4FittingSection");
-      const p3 = document.getElementById("p3ScanSection");
-      if (!p4 || !p3) return;
-      if (mode === "scan") {
-        p4.classList.add("hidden");
-        p3.classList.remove("hidden");
-      } else {
-        p3.classList.add("hidden");
-        p4.classList.remove("hidden");
-        if (state.scannerRunning) {
-          stopCameraScanner();
+        if (bodyEl && finalBodySrc) {
+          bodyEl.src = finalBodySrc;
+          bodyEl.onerror = () => {
+            bodyEl.src = "素體.PNG";
+          };
         }
-      }
-    }
 
-    async function showScannedCardStage(item) {
-      state.pendingCardItem = item;
-      switchWorkspaceMode("scan");
-      await ensureItemAssetsLoaded(item);
-      const overlay = document.getElementById("scannedCardOverlay");
-      const visual = document.getElementById("scannedCardVisual");
-      const artImg = document.getElementById("scannedCardArtImg");
-      if (!overlay || !visual || !artImg) {
-        equipClothingItem(item, true);
-        return;
-      }
-
-      artImg.src = await loadCardArtForOverlay(item);
-      overlay.classList.remove("hidden");
-      visual.classList.remove("card-reveal-exit", "card-reveal-enter");
-      void visual.offsetWidth;
-      visual.classList.add("card-reveal-enter");
-      playEquipSound();
-    }
-
-    function confirmScannedCardAndDressUp() {
-      const item = state.pendingCardItem;
-      const overlay = document.getElementById("scannedCardOverlay");
-      const visual = document.getElementById("scannedCardVisual");
-      if (!item || !overlay || !visual || overlay.classList.contains("hidden")) return;
-
-      state.pendingCardItem = null;
-      visual.classList.remove("card-reveal-enter");
-      visual.classList.add("card-reveal-exit");
-
-      setTimeout(() => {
-        overlay.classList.add("hidden");
-        visual.classList.remove("card-reveal-exit");
-        equipClothingItem(item, true);
-        switchWorkspaceMode("scan");
-        showToast(`已保存「${item.name}」至卡冊並同步換裝！`, "success");
-      }, 260);
-    }
-
-    function triggerEquipSparkles() {
-      const fx = document.getElementById("fxContainer");
-      if (!fx) return;
-      fx.innerHTML = "";
-
-      const aura = document.createElement("div");
-      aura.className = "aura-ring";
-      fx.appendChild(aura);
-
-      const stars = ["✨", "⭐", "💖", "🌸", "💫"];
-      for (let i = 0; i < 14; i++) {
-        const el = document.createElement("span");
-        el.className = "sparkle-particle text-lg";
-        el.textContent = stars[i % stars.length];
-        el.style.left = `${15 + Math.random() * 70}%`;
-        el.style.top = `${15 + Math.random() * 65}%`;
-        el.style.animationDelay = `${(i % 5) * 0.07}s`;
-        fx.appendChild(el);
-      }
-    }
-
-    function updateEquippedBadge() {
-      const badge = document.getElementById("equippedBadge");
-      if (!badge) return;
-      const names = [];
-      if (state.equippedDressCode && clothesDatabase[state.equippedDressCode]) {
-        names.push(clothesDatabase[state.equippedDressCode].name);
-      }
-      if (state.equippedTopCode && clothesDatabase[state.equippedTopCode]) {
-        names.push(clothesDatabase[state.equippedTopCode].name);
-      }
-      if (state.equippedSkirtCode && clothesDatabase[state.equippedSkirtCode]) {
-        names.push(clothesDatabase[state.equippedSkirtCode].name);
-      }
-      if (state.equippedShoesCode && clothesDatabase[state.equippedShoesCode]) {
-        names.push(clothesDatabase[state.equippedShoesCode].name);
-      }
-      if (state.equippedAccessoryCode && clothesDatabase[state.equippedAccessoryCode]) {
-        names.push(clothesDatabase[state.equippedAccessoryCode].name);
-      }
-      badge.textContent = names.length > 0 ? `穿著中：${names.join(" ＋ ")}` : "素體狀態";
-    }
-
-    function getItemSlotType(item) {
-      if (!item) return "top";
-      if (item.type === "shoes" || item.category === "鞋子") return "shoes";
-      if (item.type === "skirt" || item.category === "裙子") return "skirt";
-      if (item.type === "dress" || item.category === "洋裝") return "dress";
-      if (item.type === "accessory" || item.category === "髮飾") return "accessory";
-      return "top";
-    }
-
-    function setLayerImage(layerId, src, animate = true) {
-      const el = document.getElementById(layerId);
-      if (!el) return;
-      if (src) {
-        el.src = src;
-        el.classList.remove("hidden");
-        el.classList.remove("equip-animate");
-        if (animate) {
-          void el.offsetWidth;
-          el.classList.add("equip-animate");
+        // 在同一個畫面幀把素體、初始衣服、臉型一起顯示出來
+        if (bodyEl) bodyEl.classList.remove("hidden");
+        applyDefaultOutfit();
+        await applyFace(state.selectedFaceId, false);
+      } catch (err) {
+        if (bodyEl) {
+          bodyEl.src = "素體.PNG";
+          bodyEl.classList.remove("hidden");
         }
-      } else {
-        el.classList.add("hidden");
-        el.classList.remove("equip-animate");
-      }
-    }
-
-    async function equipClothingItem(item, playFx = true) {
-      await ensureItemAssetsLoaded(item);
-      const slot = getItemSlotType(item);
-
-      if (slot === "shoes") {
-        // 鞋子：只替換鞋子，不影響其他部位
-        setLayerImage("shoesClothLayer", item.img);
-        state.equippedShoesCode = item.code;
-      } else if (slot === "accessory") {
-        // 髮飾：只替換髮飾，不影響其他部位
-        setLayerImage("accessoryClothLayer", item.img);
-        state.equippedAccessoryCode = item.code;
-      } else if (slot === "dress") {
-        // 洋裝：與上衣、裙子互斥，穿上洋裝時自動脫掉上衣與裙子
-        unequipSlot("top", true);
-        unequipSlot("skirt", true);
-        setLayerImage("backClothLayer", item.backImg || null);
-        setLayerImage("dressClothLayer", item.img);
-        state.equippedDressCode = item.code;
-      } else if (slot === "top") {
-        // 上衣：與洋裝互斥，穿上上衣時自動脫掉洋裝，但保留裙子/鞋子/髮飾
-        unequipSlot("dress", true);
-        setLayerImage("backClothLayer", item.backImg || null);
-        setLayerImage("topClothLayer", item.img);
-        state.equippedTopCode = item.code;
-      } else if (slot === "skirt") {
-        // 裙子：與洋裝互斥，穿上裙子時自動脫掉洋裝，但保留上衣/鞋子/髮飾
-        unequipSlot("dress", true);
-        setLayerImage("skirtClothLayer", item.img);
-        state.equippedSkirtCode = item.code;
-      }
-
-      updateEquippedBadge();
-
-      if (playFx) {
-        playEquipSound();
-        triggerEquipSparkles();
-      }
-      renderClosetGrid();
-    }
-
-    function unequipSlot(slotType, silent = false) {
-      if (slotType === "shoes") {
-        setLayerImage("shoesClothLayer", state.equippedDressCode ? null : defaultOutfitData.shoes);
-        state.equippedShoesCode = null;
-      } else if (slotType === "accessory") {
-        setLayerImage("accessoryClothLayer", null);
-        state.equippedAccessoryCode = null;
-      } else if (slotType === "dress") {
-        setLayerImage("dressClothLayer", null);
-        setLayerImage("backClothLayer", null);
-        state.equippedDressCode = null;
-        if (!state.equippedTopCode && defaultOutfitData.top) setLayerImage("topClothLayer", defaultOutfitData.top);
-        if (!state.equippedSkirtCode && defaultOutfitData.skirt) setLayerImage("skirtClothLayer", defaultOutfitData.skirt);
-      } else if (slotType === "skirt") {
-        setLayerImage("skirtClothLayer", state.equippedDressCode ? null : defaultOutfitData.skirt);
-        state.equippedSkirtCode = null;
-      } else if (slotType === "top") {
-        setLayerImage("topClothLayer", state.equippedDressCode ? null : defaultOutfitData.top);
-        setLayerImage("backClothLayer", null);
-        state.equippedTopCode = null;
-      }
-      if (!silent) {
-        updateEquippedBadge();
+      } finally {
+        renderFaceCreatorGrid();
         renderClosetGrid();
       }
     }
@@ -1506,7 +1340,6 @@ box-sizing: border-box;
     }
 
     async function toggleCameraScanner() {
-      const idleHint = document.getElementById("scannerIdleHint");
       const btnText = document.getElementById("cameraBtnText");
 
       if (state.scannerRunning) {
@@ -1515,12 +1348,11 @@ box-sizing: border-box;
       }
 
       if (typeof Html5Qrcode === "undefined") {
-        showToast("QR 掃描套件尚未載入，請檢查網路或改用選圖辨識", "error");
+        simulateScan0207();
         return;
       }
 
       try {
-        if (idleHint) idleHint.classList.add("hidden");
         if (!state.html5QrCode) {
           state.html5QrCode = new Html5Qrcode("qrReader");
         }
@@ -1545,7 +1377,7 @@ box-sizing: border-box;
       } catch (err) {
         state.scannerRunning = false;
         if (btnText) btnText.textContent = "開啟即時掃描";
-        showToast("無法開啟相機，請確認相機權限或使用 HTTPS 連線", "error");
+        simulateScan0207();
       }
     }
 
