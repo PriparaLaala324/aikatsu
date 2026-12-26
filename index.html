@@ -905,6 +905,23 @@ box-sizing: border-box;
 
       ctx.fillStyle = "#ec4899";
       ctx.fillRect(28, 28, 304, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`AIKATSU! CARD  ${item.cardNo || item.code}`, 180, 57);
+
+      ctx.fillStyle = "#be185d";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(item.name || item.code, 180, 435);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    async function loadCardArtForOverlay(item) {
+      if (!item || !item.cardImg) return buildFallbackCardDataUrl(item || {});
+      return await resolveFirstAvailableImage([item.cardImg], buildFallbackCardDataUrl(item));
+    }
+
     function switchWorkspaceMode(mode) {
       const p4 = document.getElementById("p4FittingSection");
       const p3 = document.getElementById("p3ScanSection");
