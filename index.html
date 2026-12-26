@@ -622,11 +622,11 @@ box-sizing: border-box;
     };
 
     const UI_ASSET_CANDIDATES = {
-      back: ["上一頁.PNG", "上一頁.png", "上一頁.JPG", "上一頁.jpg"],
-      bgFitting: ["背景.PNG", "背景.png", "背景.JPG", "背景.jpg"],
-      frame: ["編筐.PNG", "編筐.png", "編筐.JPG", "編筐.jpg"],
-      bgScan: ["背景掃描.PNG", "背景掃描.png", "背景掃描.JPG", "背景掃描.jpg"],
-      scanBanner: ["掃描卡片橫幅.PNG", "掃描卡片橫幅.png", "掃描卡片橫幅.JPG", "掃描卡片橫幅.jpg"]
+      back: ["素材/上一頁.PNG", "素材/上一頁.png", "上一頁.PNG", "上一頁.png", "上一頁.JPG", "上一頁.jpg"],
+      bgFitting: ["素材/背景.PNG", "素材/背景.png", "背景.PNG", "背景.png", "背景.JPG", "背景.jpg"],
+      frame: ["素材/編筐.PNG", "素材/編筐.png", "編筐.PNG", "編筐.png", "編筐.JPG", "編筐.jpg"],
+      bgScan: ["素材/背景掃描.PNG", "素材/背景掃描.png", "背景掃描.PNG", "背景掃描.png", "背景掃描.JPG", "背景掃描.jpg"],
+      scanBanner: ["素材/掃描卡片橫幅.PNG", "素材/掃描卡片橫幅.png", "掃描卡片橫幅.PNG", "掃描卡片橫幅.png", "掃描卡片橫幅.JPG", "掃描卡片橫幅.jpg"]
     };
 
     const uiAssetData = {
@@ -946,6 +946,33 @@ box-sizing: border-box;
         renderFaceCreatorGrid();
         renderClosetGrid();
       }
+    }
+
+    function setLayerImage(layerId, src, animate = true) {
+      const layer = document.getElementById(layerId);
+      if (!layer) return;
+      if (!src) {
+        layer.removeAttribute("src");
+        layer.classList.add("hidden");
+        layer.classList.remove("equip-animate");
+        return;
+      }
+      layer.src = src;
+      layer.classList.remove("hidden");
+      layer.classList.remove("equip-animate");
+      if (animate) {
+        void layer.offsetWidth;
+        layer.classList.add("equip-animate");
+      }
+    }
+
+    function applyDefaultOutfit() {
+      setLayerImage("dressClothLayer", null, false);
+      setLayerImage("backClothLayer", null, false);
+      setLayerImage("accessoryClothLayer", null, false);
+      setLayerImage("topClothLayer", defaultOutfitData.top || null, false);
+      setLayerImage("skirtClothLayer", defaultOutfitData.skirt || null, false);
+      setLayerImage("shoesClothLayer", defaultOutfitData.shoes || null, false);
     }
 
     function resetOutfit() {
