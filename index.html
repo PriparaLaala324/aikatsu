@@ -236,7 +236,7 @@ box-sizing: border-box;
           <!-- 圖層 1: 去背後的後衣襬 (位於素體後方) -->
           <img id="backClothLayer" alt="後衣襬圖層" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-0" />
           <!-- 圖層 2: 去背後的素體 (素體.PNG) -->
-          <img id="baseBodyLayer" alt="偶像素體" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
+          <img id="baseBodyLayer" alt="偶像素體" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none transition-transform duration-150 z-10" />
           <!-- 圖層 2.5: 臉型圖層 (位於素體前方、服裝/前髮下方) -->
           <img id="faceLayer" alt="角色臉型" class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none z-[15]" />
           <!-- 圖層 3: 去背後的服裝圖層 (位於素體前方，與素體同尺寸畫布精準疊合) -->
@@ -667,41 +667,24 @@ box-sizing: border-box;
 
     async function initStageAssets() {
       const bodyEl = document.getElementById("baseBodyLayer");
-      if (bodyEl) {
+
+      // 並行載入並去背「素體」與「初始上衣/褲子/鞋子」，全部準備好才同時顯示，避免素體先裸體閃出來
+      const bodyPromise = (async () => {
         const resolvedBodySrc = await resolveFirstAvailableImage(BASE_BODY_CANDIDATES, "素體.PNG");
-        bodyEl.src = resolvedBodySrc || "素體.PNG";
-        bodyEl.onerror = () => {
-          bodyEl.src = "素體.PNG";
-        };
-        removeBlackBackgroundFromImage(resolvedBodySrc, 28).then((processedBody) => {
-          if (processedBody) bodyEl.src = processedBody;
-        });
-      }
+        const processedBody = await removeBlackBackgroundFromImage(resolvedBodySrc, 28);
+        return processedBody || resolvedBodySrc || "素體.PNG";
+      })();
 
-      // 立刻顯示初始服裝（不等臉型載入），並在背景完成去背替換
-      const outfitPromises = Object.entries(DEFAULT_OUTFIT_CANDIDATES).map(async ([slot, candidates]) => {
-        const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
-        if (!resolvedSrc) return;
-        defaultOutfitData[slot] = resolvedSrc;
-        applyDefaultOutfit();
-        const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
-        if (processedSrc) {
-          defaultOutfitData[slot] = processedSrc;
-          // 若玩家還沒換上該部位的新衣服，才更新為去背版本
-          if (
-            (slot === "top" && !state.equippedTopCode && !state.equippedDressCode) ||
-            (slot === "skirt" && !state.equippedSkirtCode && !state.equippedDressCode) ||
-            (slot === "shoes" && !state.equippedShoesCode)
-          ) {
-            setLayerImage(
-              slot === "top" ? "topClothLayer" : slot === "skirt" ? "skirtClothLayer" : "shoesClothLayer",
-              processedSrc
-            );
-          }
-        }
-      });
+      const outfitEntriesPromise = Promise.all(
+        Object.entries(DEFAULT_OUTFIT_CANDIDATES).map(async ([slot, candidates]) => {
+          const resolvedSrc = await resolveFirstAvailableImage(candidates, null);
+          if (!resolvedSrc) return [slot, null];
+          const processedSrc = await removeBlackBackgroundFromImage(resolvedSrc, 28);
+          return [slot, processedSrc || resolvedSrc];
+        })
+      );
 
-      // 臉型載入與初始服裝並行處理，避免卡住畫面
+      // 臉型載入與初始穿搭同時進行
       const facePromises = faceDatabase.map(async (face) => {
         const resolvedBtn = await resolveFirstAvailableImage(face.btnCandidates, null);
         if (resolvedBtn) face.btn = resolvedBtn;
@@ -710,12 +693,32 @@ box-sizing: border-box;
           if (resolvedFace) {
             face.img = (await removeBlackBackgroundFromImage(resolvedFace, 28)) || resolvedFace;
             face._resolved = true;
-            await applyFace(state.selectedFaceId, false);
           }
         }
       });
 
-      await Promise.all([Promise.all(outfitPromises), Promise.all(facePromises)]);
+      const [finalBodySrc, outfitEntries] = await Promise.all([
+        bodyPromise,
+        outfitEntriesPromise,
+        Promise.all(facePromises)
+      ]);
+
+      outfitEntries.forEach(([slot, src]) => {
+        if (src) defaultOutfitData[slot] = src;
+      });
+
+      if (bodyEl && finalBodySrc) {
+        bodyEl.src = finalBodySrc;
+        bodyEl.onerror = () => {
+          bodyEl.src = "素體.PNG";
+        };
+      }
+
+      // 在同一個畫面幀把素體、初始衣服、臉型一起顯示出來
+      if (bodyEl) bodyEl.classList.remove("hidden");
+      applyDefaultOutfit();
+      await applyFace(state.selectedFaceId, false);
+
       renderFaceCreatorGrid();
       renderClosetGrid();
     }
