@@ -725,13 +725,13 @@ box-sizing: border-box;
 
     function applyDefaultOutfit() {
       if (defaultOutfitData.top) {
-        setLayerImage("topClothLayer", defaultOutfitData.top);
+        setLayerImage("topClothLayer", defaultOutfitData.top, false);
       }
       if (defaultOutfitData.skirt) {
-        setLayerImage("skirtClothLayer", defaultOutfitData.skirt);
+        setLayerImage("skirtClothLayer", defaultOutfitData.skirt, false);
       }
       if (defaultOutfitData.shoes) {
-        setLayerImage("shoesClothLayer", defaultOutfitData.shoes);
+        setLayerImage("shoesClothLayer", defaultOutfitData.shoes, false);
       }
       updateEquippedBadge();
     }
@@ -864,15 +864,17 @@ box-sizing: border-box;
       return "top";
     }
 
-    function setLayerImage(layerId, src) {
+    function setLayerImage(layerId, src, animate = true) {
       const el = document.getElementById(layerId);
       if (!el) return;
       if (src) {
         el.src = src;
         el.classList.remove("hidden");
         el.classList.remove("equip-animate");
-        void el.offsetWidth;
-        el.classList.add("equip-animate");
+        if (animate) {
+          void el.offsetWidth;
+          el.classList.add("equip-animate");
+        }
       } else {
         el.classList.add("hidden");
         el.classList.remove("equip-animate");
