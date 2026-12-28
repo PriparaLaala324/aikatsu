@@ -195,9 +195,25 @@
       align-items: center;
       justify-content: center;
     }
+    .scan-status-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      pointer-events: none;
+      z-index: 2;
+    }
     #qrReader {
       width: 100%;
       height: 100%;
+      position: relative;
+      z-index: 1;
     }
     #qrReader video {
       width: 100% !important;
@@ -304,8 +320,9 @@
     <!-- P.3：掃描卡片畫面 -->
     <section id="pageScan" class="app-page hidden">
       <!-- 底層：QR 相機畫面（對準背景掃描.PNG挖空的灰色方格洞口） -->
-      <div class="scan-box-area">
+      <div class="scan-box-area" onclick="startQrScanner()">
         <div id="qrReader"></div>
+        <div id="scanStatusHint" class="scan-status-hint">正在啟動 QR 掃描鏡頭...<br>點擊下方卡背可模擬刷卡</div>
       </div>
 
       <!-- 中層：背景掃描.PNG（中間洞口去黑底後透明，露出底下的相機） -->
@@ -442,6 +459,8 @@
       if (page === "scan") {
         p4.classList.add("hidden");
         p3.classList.remove("hidden");
+        // 進入 P.3 掃描頁時自動啟動 QR 掃描鏡頭
+        setTimeout(() => startQrScanner(), 150);
       } else {
         stopQrScanner();
         p3.classList.add("hidden");
@@ -466,14 +485,16 @@
 
     // 啟動鏡頭 QR 掃描
     async function startQrScanner() {
+      const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
-        showMockCard();
+        if (hint) hint.innerHTML = "尚未載入掃描元件<br>點擊下方卡背可模擬刷卡";
         return;
       }
       if (!html5QrCode) {
         html5QrCode = new Html5Qrcode("qrReader");
       }
       if (isScanning) return;
+      if (hint) hint.innerHTML = "正在啟動鏡頭...";
       try {
         isScanning = true;
         await html5QrCode.start(
@@ -485,9 +506,13 @@
           },
           () => {}
         );
+        if (hint) hint.classList.add("hidden");
       } catch (e) {
         isScanning = false;
-        showMockCard();
+        if (hint) {
+          hint.classList.remove("hidden");
+          hint.innerHTML = "無法開啟鏡頭（請確認相機權限或使用 HTTPS）<br>點擊下方卡背可模擬刷卡";
+        }
       }
     }
 
