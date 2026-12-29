@@ -61,7 +61,7 @@
       z-index: 1;
     }
 
-    /* P.3 背景掃描圖（放在相機層之上，讓挖空洞口透出 QR 相機畫面） */
+    /* P.3 背景掃描圖（放在相機層之下，避免未去背時蓋住鏡頭） */
     .scan-bg-overlay {
       position: absolute;
       inset: 0;
@@ -69,7 +69,7 @@
       height: 100%;
       object-fit: cover;
       pointer-events: none;
-      z-index: 15;
+      z-index: 10;
     }
 
     /* 編筐圖片（放大以裁掉素材外圍黑邊，避免左右被壓扁） */
@@ -178,8 +178,7 @@
     .equip-animate {
       animation: equipPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
-    /* P.3 掃描相機區域（墊在 背景掃描.PNG 的洞口正下方） */
+    /* P.3 掃描相機區域（確保顯示在背景掃描圖之上，不會被蓋住） */
     .scan-box-area {
       position: absolute;
       top: 20%;
@@ -190,10 +189,11 @@
       border-radius: 28px;
       overflow: hidden;
       background: #cbd5e1;
-      z-index: 5;
+      z-index: 22;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
     }
     .scan-status-hint {
       position: absolute;
@@ -577,7 +577,14 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("scanCardTrigger").addEventListener("click", startQrScanner);
+      document.getElementById("scanCardTrigger").addEventListener("click", () => {
+        if (!isScanning) {
+          showMockCard();
+        } else {
+          stopQrScanner();
+          showMockCard();
+        }
+      });
       initStageAssets();
     });
   </script>
