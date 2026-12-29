@@ -493,8 +493,7 @@
         startQrScanner();
       }
     }
-
-    // 啟動鏡頭 QR 掃描（保留可正常開啟的鏡頭與 2 倍鏡微距變焦，補回 QR 辨識框）
+    // 啟動鏡頭 QR 掃描（移除易卡死的實驗性 API，改用動態 qrbox 提升辨識率）
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
@@ -502,14 +501,23 @@
         return;
       }
       if (!html5QrCode) {
+        // 關閉實驗性 BarcodeDetector，避免部分手機 Safari / WebView 掃到卻沒反應
         html5QrCode = new Html5Qrcode("qrReader", {
-          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          experimentalFeatures: { useBarCodeDetectorIfSupported: false },
+          verbose: false
         });
       }
       if (isScanning) return;
       if (hint) hint.innerHTML = "正在啟動鏡頭...";
 
-      // 嘗試套用 2 倍鏡（Zoom 2x）與連續自動對焦；不支援硬體 zoom 時改用 CSS 放大
+      // 動態計算掃描框尺寸（佔短邊 80%，確保各種手機解析度都能準確辨識）
+      const dynamicQrBox = (viewfinderWidth, viewfinderHeight) => {
+        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+        const boxSize = Math.max(120, Math.floor(minEdge * 0.8));
+        return { width: boxSize, height: boxSize };
+      };
+
+      // 嘗試套用 2 倍鏡（硬體 Zoom 2x）與連續自動對焦
       const applyTwoTimesZoom = async () => {
         try {
           const video = document.querySelector("#qrReader video");
@@ -525,20 +533,25 @@
                   ...(caps.focusMode?.includes("continuous") ? { focusMode: "continuous" } : {})
                 }]
               });
-              video.style.transform = "";
-              return;
             }
           }
-          // 裝置不支援硬體 zoom 時，使用 CSS 兩倍視覺放大保持畫面比例
-          video.style.transform = "scale(2)";
-          video.style.transformOrigin = "center center";
         } catch (err) {
-          const video = document.querySelector("#qrReader video");
-          if (video) {
-            video.style.transform = "scale(2)";
-            video.style.transformOrigin = "center center";
-          }
+          console.warn("硬體變焦套用略過:", err);
         }
+      };
+
+      // 掃描成功後的統一處理
+      const handleScanSuccess = (decodedText) => {
+        console.log("QR 掃描成功:", decodedText);
+        if (!isScanning) return;
+        stopQrScanner();
+        showMockCard(decodedText);
+      };
+
+      const scanConfig = {
+        fps: 15,
+        qrbox: dynamicQrBox,
+        disableFlip: false
       };
 
       try {
@@ -546,39 +559,26 @@
         await html5QrCode.start(
           { facingMode: "environment" },
           {
-            fps: 10,
-            qrbox: { width: 220, height: 220 },
-            aspectRatio: 1.0,
-            disableFlip: false,
+            ...scanConfig,
             videoConstraints: {
               facingMode: { exact: "environment" },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
               focusMode: { ideal: "continuous" }
             }
           },
-          (decodedText) => {
-            stopQrScanner();
-            showMockCard(decodedText);
-          },
+          handleScanSuccess,
           () => {}
         );
         await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
       } catch (e) {
-        // 若手機不支援 exact environment 或 1080p，退回最穩定的基本後鏡頭啟動
+        // 若手機不支援 exact environment 或指定解析度，退回最穩定的基本後鏡頭啟動
         try {
           await html5QrCode.start(
             { facingMode: "environment" },
-            {
-              fps: 10,
-              qrbox: { width: 220, height: 220 },
-              aspectRatio: 1.0
-            },
-            (decodedText) => {
-              stopQrScanner();
-              showMockCard(decodedText);
-            },
+            scanConfig,
+            handleScanSuccess,
             () => {}
           );
           await applyTwoTimesZoom();
