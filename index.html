@@ -462,29 +462,30 @@
         startQrScanner();
       } else {
         stopQrScanner();
+        closeScannedOverlay();
         p3.classList.add("hidden");
         p4.classList.remove("hidden");
       }
     }
 
     // 停止鏡頭 QR 掃描
-    async function stopQrScanner() {
+    function stopQrScanner() {
       if (html5QrCode && isScanning) {
-        try {
-          await html5QrCode.stop();
-        } catch (e) {}
-        isScanning = false;
+        html5QrCode.stop().then(() => {
+          isScanning = false;
+        }).catch(() => {
+          isScanning = false;
+        });
       }
     }
 
-    // 關閉 P.3-1 出卡遮罩並回到 P.3
+    // 關閉 P.3-1 掃描結果遮罩
     function closeScannedOverlay() {
       const overlay = document.getElementById("scannedCardOverlay");
       if (overlay) overlay.classList.add("hidden");
-      startQrScanner();
     }
 
-    // 啟動鏡頭 QR 掃描（優化解析度、自動對焦與全框偵測）
+    // 啟動鏡頭 QR 掃描（優化解析度、自動對焦與 2 倍鏡微距變焦）
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
@@ -498,6 +499,29 @@
       }
       if (isScanning) return;
       if (hint) hint.innerHTML = "正在啟動鏡頭...";
+
+      // 嘗試套用 2 倍鏡（Zoom 2x）與連續自動對焦
+      const applyTwoTimesZoom = async () => {
+        try {
+          const video = document.querySelector("#qrReader video");
+          const track = video?.srcObject?.getVideoTracks?.()[0];
+          if (track && typeof track.getCapabilities === "function") {
+            const caps = track.getCapabilities();
+            if (caps.zoom) {
+              const targetZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 2.0));
+              await track.applyConstraints({
+                advanced: [{
+                  zoom: targetZoom,
+                  ...(caps.focusMode?.includes("continuous") ? { focusMode: "continuous" } : {})
+                }]
+              });
+            }
+          }
+        } catch (err) {
+          // 裝置不支援硬體 zoom 時忽略錯誤，維持一般清晰鏡頭
+        }
+      };
+
       try {
         isScanning = true;
         await html5QrCode.start(
@@ -511,7 +535,8 @@
               facingMode: "environment",
               width: { ideal: 1280 },
               height: { ideal: 1280 },
-              focusMode: { ideal: "continuous" }
+              focusMode: { ideal: "continuous" },
+              zoom: { ideal: 2.0 }
             }
           },
           (decodedText) => {
@@ -520,6 +545,7 @@
           },
           () => {}
         );
+        await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
       } catch (e) {
         // 若手機瀏覽器不支援進階 videoConstraints，則退回基本後鏡頭啟動
@@ -533,6 +559,7 @@
             },
             () => {}
           );
+          await applyTwoTimesZoom();
           if (hint) hint.classList.add("hidden");
         } catch (err) {
           isScanning = false;
