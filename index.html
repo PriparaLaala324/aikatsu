@@ -510,13 +510,6 @@
       if (isScanning) return;
       if (hint) hint.innerHTML = "正在啟動鏡頭...";
 
-      // 動態計算掃描框尺寸（佔短邊 80%，確保各種手機解析度都能準確辨識）
-      const dynamicQrBox = (viewfinderWidth, viewfinderHeight) => {
-        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-        const boxSize = Math.max(120, Math.floor(minEdge * 0.8));
-        return { width: boxSize, height: boxSize };
-      };
-
       // 嘗試套用 2 倍鏡（硬體 Zoom 2x）與連續自動對焦
       const applyTwoTimesZoom = async () => {
         try {
@@ -543,19 +536,17 @@
       // 掃描成功後的統一處理
       const handleScanSuccess = (decodedText) => {
         console.log("QR 掃描成功:", decodedText);
-        if (!isScanning) return;
         stopQrScanner();
         showMockCard(decodedText);
       };
 
+      // 移除 qrbox 函式改用全畫面掃描，避免剛從 hidden 切換出來時寬高為 0 導致掃描迴圈不執行
       const scanConfig = {
         fps: 15,
-        qrbox: dynamicQrBox,
         disableFlip: false
       };
 
       try {
-        isScanning = true;
         await html5QrCode.start(
           { facingMode: "environment" },
           {
@@ -570,6 +561,7 @@
           handleScanSuccess,
           () => {}
         );
+        isScanning = true;
         await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
       } catch (e) {
@@ -581,6 +573,7 @@
             handleScanSuccess,
             () => {}
           );
+          isScanning = true;
           await applyTwoTimesZoom();
           if (hint) hint.classList.add("hidden");
         } catch (err) {
