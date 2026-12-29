@@ -459,8 +459,7 @@
       if (page === "scan") {
         p4.classList.add("hidden");
         p3.classList.remove("hidden");
-        // 進入 P.3 掃描頁時自動啟動 QR 掃描鏡頭
-        setTimeout(() => startQrScanner(), 150);
+        startQrScanner();
       } else {
         stopQrScanner();
         p3.classList.add("hidden");
@@ -468,12 +467,7 @@
       }
     }
 
-    // 關閉 P.3-1 出卡遮罩
-    function closeScannedOverlay() {
-      document.getElementById("scannedCardOverlay").classList.add("hidden");
-    }
-
-    // 停止 QR 掃描器
+    // 停止鏡頭 QR 掃描
     async function stopQrScanner() {
       if (html5QrCode && isScanning) {
         try {
@@ -483,7 +477,14 @@
       }
     }
 
-    // 啟動鏡頭 QR 掃描
+    // 關閉 P.3-1 出卡遮罩並回到 P.3
+    function closeScannedOverlay() {
+      const overlay = document.getElementById("scannedCardOverlay");
+      if (overlay) overlay.classList.add("hidden");
+      startQrScanner();
+    }
+
+    // 啟動鏡頭 QR 掃描（優化解析度、自動對焦與全框偵測）
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
@@ -491,7 +492,9 @@
         return;
       }
       if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode("qrReader");
+        html5QrCode = new Html5Qrcode("qrReader", {
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        });
       }
       if (isScanning) return;
       if (hint) hint.innerHTML = "正在啟動鏡頭...";
@@ -499,7 +502,18 @@
         isScanning = true;
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          {
+            fps: 12,
+            // 移除固定小方框限制，讓整個灰色掃描洞口都能清楚辨識並提高對焦範圍
+            aspectRatio: 1.0,
+            disableFlip: false,
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1280 },
+              height: { ideal: 1280 },
+              focusMode: { ideal: "continuous" }
+            }
+          },
           (decodedText) => {
             stopQrScanner();
             showMockCard(decodedText);
@@ -508,10 +522,24 @@
         );
         if (hint) hint.classList.add("hidden");
       } catch (e) {
-        isScanning = false;
-        if (hint) {
-          hint.classList.remove("hidden");
-          hint.innerHTML = "無法開啟鏡頭（請確認相機權限或使用 HTTPS）<br>點擊下方卡背可模擬刷卡";
+        // 若手機瀏覽器不支援進階 videoConstraints，則退回基本後鏡頭啟動
+        try {
+          await html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 12, aspectRatio: 1.0 },
+            (decodedText) => {
+              stopQrScanner();
+              showMockCard(decodedText);
+            },
+            () => {}
+          );
+          if (hint) hint.classList.add("hidden");
+        } catch (err) {
+          isScanning = false;
+          if (hint) {
+            hint.classList.remove("hidden");
+            hint.innerHTML = "無法開啟鏡頭（請確認相機權限或使用 HTTPS）<br>點擊下方卡背可模擬刷卡";
+          }
         }
       }
     }
