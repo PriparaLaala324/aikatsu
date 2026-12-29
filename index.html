@@ -537,27 +537,22 @@
       const handleScanSuccess = (decodedText) => {
         console.log("QR 掃描成功:", decodedText);
         stopQrScanner();
-        showMockCard(decodedText);
+        applyScannedOutfit(decodedText);
       };
 
-      // 移除 qrbox 函式改用全畫面掃描，避免剛從 hidden 切換出來時寬高為 0 導致掃描迴圈不執行
       const scanConfig = {
         fps: 15,
-        disableFlip: false
+        aspectRatio: 1.0
       };
 
       try {
         await html5QrCode.start(
-          { facingMode: "environment" },
           {
-            ...scanConfig,
-            videoConstraints: {
-              facingMode: { exact: "environment" },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              focusMode: { ideal: "continuous" }
-            }
+            facingMode: { exact: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
           },
+          scanConfig,
           handleScanSuccess,
           () => {}
         );
@@ -586,29 +581,88 @@
       }
     }
 
-    // 顯示出卡動畫遮罩（支援實際掃描到的 QR Code 內容或網址）
-    function showMockCard(decodedText = "") {
+    // 根據 QR Code 內容找出對應的卡片圖與衣服圖並執行換裝
+    async function applyScannedOutfit(rawText) {
+      const code = (rawText || "").trim();
       const img = document.getElementById("scannedCardImg");
       const textEl = document.getElementById("scannedResultText");
+      const overlay = document.getElementById("scannedCardOverlay");
 
-      if (decodedText) {
-        const isImgUrl = /^https?:\/\/.*\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(decodedText);
-        if (isImgUrl) {
-          img.src = decodedText;
-        } else {
-          const shortLabel = encodeURIComponent(decodedText.slice(0, 28));
-          img.src = `https://placehold.co/300x420/f472b6/ffffff?text=${shortLabel}`;
-        }
-        if (textEl) {
-          textEl.textContent = decodedText;
-          textEl.classList.remove("hidden");
-        }
+      // 1. 嘗試在「卡片/」資料夾找對應的卡片圖片
+      const cardCandidates = code
+        ? [
+            `卡片/${code}.PNG`,
+            `卡片/${code}.png`,
+            `卡片/${code}.JPG`,
+            `卡片/${code}.jpg`,
+            code
+          ]
+        : [];
+      const foundCard = cardCandidates.length > 0
+        ? await resolveFirstAvailableImage(cardCandidates, null)
+        : null;
+
+      if (foundCard) {
+        img.src = foundCard;
+      } else if (/^https?:\/\/.*\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(code)) {
+        img.src = code;
       } else {
-        img.src = "https://placehold.co/300x420/f472b6/ffffff?text=Aikatsu+Card";
-        if (textEl) textEl.classList.add("hidden");
+        const shortLabel = encodeURIComponent((code || "Aikatsu Card").slice(0, 28));
+        img.src = `https://placehold.co/300x420/f472b6/ffffff?text=${shortLabel}`;
       }
 
-      document.getElementById("scannedCardOverlay").classList.remove("hidden");
+      if (textEl) {
+        if (code) {
+          textEl.textContent = `已掃描：${code}`;
+          textEl.classList.remove("hidden");
+        } else {
+          textEl.classList.add("hidden");
+        }
+      }
+
+      // 2. 顯示 P.3-1 出卡動畫遮罩
+      overlay.classList.remove("hidden");
+
+      // 3. 嘗試在「衣服/」資料夾找對應的服裝圖片並幫角色換上（含彈跳動畫）
+      if (!code) return;
+      const tryOutfitPart = async (suffixes) => {
+        const candidates = [];
+        suffixes.forEach((s) => {
+          candidates.push(`衣服/${code}${s}.PNG`, `衣服/${code}${s}.png`);
+        });
+        const resolved = await resolveFirstAvailableImage(candidates, null);
+        return resolved ? await removeBlackBackgroundFromImage(resolved, 24) : null;
+      };
+
+      const [dressSrc, topSrc, skirtSrc, shoesSrc, accSrc] = await Promise.all([
+        tryOutfitPart(["", "_洋裝", "_dress"]),
+        tryOutfitPart(["_上衣", "_top"]),
+        tryOutfitPart(["_裙子", "_褲子", "_skirt", "_bottom"]),
+        tryOutfitPart(["_鞋子", "_shoes"]),
+        tryOutfitPart(["_飾品", "_accessory"])
+      ]);
+
+      if (dressSrc) {
+        setLayerImage("topClothLayer", null, false);
+        setLayerImage("skirtClothLayer", null, false);
+        setLayerImage("dressClothLayer", dressSrc, true);
+      } else {
+        if (topSrc) {
+          setLayerImage("dressClothLayer", null, false);
+          setLayerImage("topClothLayer", topSrc, true);
+        }
+        if (skirtSrc) {
+          setLayerImage("dressClothLayer", null, false);
+          setLayerImage("skirtClothLayer", skirtSrc, true);
+        }
+      }
+      if (shoesSrc) setLayerImage("shoesClothLayer", shoesSrc, true);
+      if (accSrc) setLayerImage("accessoryClothLayer", accSrc, true);
+    }
+
+    // 保留舊名稱供模擬按鈕呼叫
+    function showMockCard(decodedText = "") {
+      applyScannedOutfit(decodedText);
     }
 
     // 初始化所有素材：素體與初始服裝同時載入完再一起顯示（無動畫）
