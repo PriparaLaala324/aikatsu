@@ -343,7 +343,10 @@
 
       <!-- P.3-1：出卡遮罩 -->
       <div id="scannedCardOverlay" class="scanned-overlay hidden" onclick="closeScannedOverlay()">
-        <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" />
+        <div class="flex flex-col items-center gap-3 w-full px-6">
+          <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" />
+          <div id="scannedResultText" class="text-white text-xs font-bold bg-black/70 px-3 py-1.5 rounded-full max-w-[90%] truncate hidden"></div>
+        </div>
       </div>
     </section>
 
@@ -479,13 +482,19 @@
       }
     }
 
-    // 關閉 P.3-1 掃描結果遮罩
+    // 關閉 P.3-1 掃描結果遮罩並恢復掃描
     function closeScannedOverlay() {
       const overlay = document.getElementById("scannedCardOverlay");
       if (overlay) overlay.classList.add("hidden");
+      const textEl = document.getElementById("scannedResultText");
+      if (textEl) textEl.classList.add("hidden");
+      const pageScan = document.getElementById("pageScan");
+      if (pageScan && !pageScan.classList.contains("hidden")) {
+        startQrScanner();
+      }
     }
 
-    // 啟動鏡頭 QR 掃描（優化解析度、自動對焦與 2 倍鏡微距變焦）
+    // 啟動鏡頭 QR 掃描（保留可正常開啟的鏡頭與 2 倍鏡微距變焦，補回 QR 辨識框）
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
@@ -538,6 +547,7 @@
           { facingMode: "environment" },
           {
             fps: 10,
+            qrbox: { width: 220, height: 220 },
             aspectRatio: 1.0,
             disableFlip: false,
             videoConstraints: {
@@ -560,7 +570,11 @@
         try {
           await html5QrCode.start(
             { facingMode: "environment" },
-            { fps: 10, aspectRatio: 1.0 },
+            {
+              fps: 10,
+              qrbox: { width: 220, height: 220 },
+              aspectRatio: 1.0
+            },
             (decodedText) => {
               stopQrScanner();
               showMockCard(decodedText);
@@ -579,10 +593,28 @@
       }
     }
 
-    // 顯示出卡動畫遮罩（若無卡片圖則產生示意卡）
-    function showMockCard() {
+    // 顯示出卡動畫遮罩（支援實際掃描到的 QR Code 內容或網址）
+    function showMockCard(decodedText = "") {
       const img = document.getElementById("scannedCardImg");
-      img.src = "https://placehold.co/300x420/f472b6/ffffff?text=Aikatsu+Card";
+      const textEl = document.getElementById("scannedResultText");
+
+      if (decodedText) {
+        const isImgUrl = /^https?:\/\/.*\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(decodedText);
+        if (isImgUrl) {
+          img.src = decodedText;
+        } else {
+          const shortLabel = encodeURIComponent(decodedText.slice(0, 28));
+          img.src = `https://placehold.co/300x420/f472b6/ffffff?text=${shortLabel}`;
+        }
+        if (textEl) {
+          textEl.textContent = decodedText;
+          textEl.classList.remove("hidden");
+        }
+      } else {
+        img.src = "https://placehold.co/300x420/f472b6/ffffff?text=Aikatsu+Card";
+        if (textEl) textEl.classList.add("hidden");
+      }
+
       document.getElementById("scannedCardOverlay").classList.remove("hidden");
     }
 
