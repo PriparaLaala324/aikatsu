@@ -500,11 +500,12 @@
       if (isScanning) return;
       if (hint) hint.innerHTML = "正在啟動鏡頭...";
 
-      // 嘗試套用 2 倍鏡（Zoom 2x）與連續自動對焦
+      // 嘗試套用 2 倍鏡（Zoom 2x）與連續自動對焦；不支援硬體 zoom 時改用 CSS 放大
       const applyTwoTimesZoom = async () => {
         try {
           const video = document.querySelector("#qrReader video");
-          const track = video?.srcObject?.getVideoTracks?.()[0];
+          if (!video) return;
+          const track = video.srcObject?.getVideoTracks?.()[0];
           if (track && typeof track.getCapabilities === "function") {
             const caps = track.getCapabilities();
             if (caps.zoom) {
@@ -515,10 +516,19 @@
                   ...(caps.focusMode?.includes("continuous") ? { focusMode: "continuous" } : {})
                 }]
               });
+              video.style.transform = "";
+              return;
             }
           }
+          // 裝置不支援硬體 zoom 時，使用 CSS 兩倍視覺放大保持畫面比例
+          video.style.transform = "scale(2)";
+          video.style.transformOrigin = "center center";
         } catch (err) {
-          // 裝置不支援硬體 zoom 時忽略錯誤，維持一般清晰鏡頭
+          const video = document.querySelector("#qrReader video");
+          if (video) {
+            video.style.transform = "scale(2)";
+            video.style.transformOrigin = "center center";
+          }
         }
       };
 
@@ -527,16 +537,14 @@
         await html5QrCode.start(
           { facingMode: "environment" },
           {
-            fps: 12,
-            // 移除固定小方框限制，讓整個灰色掃描洞口都能清楚辨識並提高對焦範圍
+            fps: 10,
             aspectRatio: 1.0,
             disableFlip: false,
             videoConstraints: {
-              facingMode: "environment",
-              width: { ideal: 1280 },
-              height: { ideal: 1280 },
-              focusMode: { ideal: "continuous" },
-              zoom: { ideal: 2.0 }
+              facingMode: { exact: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: { ideal: "continuous" }
             }
           },
           (decodedText) => {
@@ -548,11 +556,11 @@
         await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
       } catch (e) {
-        // 若手機瀏覽器不支援進階 videoConstraints，則退回基本後鏡頭啟動
+        // 若手機不支援 exact environment 或 1080p，退回最穩定的基本後鏡頭啟動
         try {
           await html5QrCode.start(
             { facingMode: "environment" },
-            { fps: 12, aspectRatio: 1.0 },
+            { fps: 10, aspectRatio: 1.0 },
             (decodedText) => {
               stopQrScanner();
               showMockCard(decodedText);
