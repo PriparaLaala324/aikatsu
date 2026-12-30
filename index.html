@@ -542,16 +542,17 @@
 
       const scanConfig = {
         fps: 15,
-        aspectRatio: 1.0
+        aspectRatio: 1.0,
+        videoConstraints: {
+          facingMode: "environment",
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
       };
 
       try {
         await html5QrCode.start(
-          {
-            facingMode: { exact: "environment" },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-          },
+          { facingMode: "environment" },
           scanConfig,
           handleScanSuccess,
           () => {}
@@ -560,11 +561,11 @@
         await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
       } catch (e) {
-        // 若手機不支援 exact environment 或指定解析度，退回最穩定的基本後鏡頭啟動
+        // 若部分機型不支援 1920x1080 解析度約束，退回最穩定的純後鏡頭啟動
         try {
           await html5QrCode.start(
             { facingMode: "environment" },
-            scanConfig,
+            { fps: 15, aspectRatio: 1.0 },
             handleScanSuccess,
             () => {}
           );
@@ -575,7 +576,7 @@
           isScanning = false;
           if (hint) {
             hint.classList.remove("hidden");
-            hint.innerHTML = "無法開啟鏡頭（請確認相機權限或使用 HTTPS）<br>點擊下方卡背可模擬刷卡";
+            hint.innerHTML = `無法開啟鏡頭（請確認相機權限）<br><span style="font-size:11px;opacity:0.8;">${err?.message || err}</span><br>點擊下方卡背可模擬刷卡`;
           }
         }
       }
