@@ -8,7 +8,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    /* 全局重置與滿版手機畫面設定 */
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -25,20 +24,16 @@
       align-items: center;
       justify-content: center;
     }
-
-    /* 手機比例主容器（維持直向畫面不變形） */
     .aikatsu-phone-frame {
       position: relative;
       width: 100%;
       max-width: 480px;
       height: 100dvh;
       max-height: 920px;
-      background: #ec4899;
+      background: linear-gradient(180deg, #fce7f3 0%, #fbcfe8 100%);
       overflow: hidden;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-
-    /* 頁面切換 */
     .app-page {
       position: absolute;
       inset: 0;
@@ -49,101 +44,6 @@
     .app-page.hidden {
       display: none !important;
     }
-
-    /* 背景底圖 */
-    .page-bg-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* P.3 背景掃描圖（放在相機層之下，避免未去背時蓋住鏡頭） */
-    .scan-bg-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    /* 編筐圖片（放大以裁掉素材外圍黑邊，避免左右被壓扁） */
-    .frame-border-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scale(1.58);
-      transform-origin: center center;
-      pointer-events: none;
-      z-index: 20;
-    }
-
-    /* 頂部橫幅（我的角色橫幅 / 掃描卡片橫幅） */
-    .frame-banner-img {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 480px;
-      height: auto;
-      object-fit: contain;
-      pointer-events: none;
-      z-index: 30;
-    }
-
-    /* 左上角返回箭頭按鈕 */
-    .back-arrow-btn {
-      position: absolute;
-      top: 12%;
-      left: 6%;
-      z-index: 40;
-      width: 56px;
-      height: 56px;
-      background: transparent;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .back-arrow-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .back-arrow-btn:active {
-      transform: scale(0.92);
-    }
-
-    /* 暫時：右下角掃描卡片按鈕 */
-    .temp-scan-btn {
-      position: absolute;
-      right: 16px;
-      bottom: 22px;
-      z-index: 45;
-      background: linear-gradient(180deg, #ff7eb3 0%, #ec4899 100%);
-      color: #ffffff;
-      border: 2px solid #fff0f6;
-      border-radius: 9999px;
-      padding: 10px 16px;
-      font-size: 13px;
-      font-weight: 800;
-      box-shadow: 0 6px 16px rgba(236, 72, 153, 0.4);
-      cursor: pointer;
-    }
-    .temp-scan-btn:active {
-      transform: scale(0.94);
-    }
-
     /* P.4 角色疊合舞台 */
     .character-stage {
       position: absolute;
@@ -158,7 +58,7 @@
       position: relative;
       width: 82%;
       height: 76%;
-      margin-top: 8%;
+      margin-top: 6%;
     }
     .stage-layer {
       position: absolute;
@@ -168,8 +68,6 @@
       object-fit: contain;
       pointer-events: none;
     }
-
-    /* 換裝彈跳動畫（初始服裝不會套用） */
     @keyframes equipPop {
       0% { transform: scale(0.94); opacity: 0.7; }
       60% { transform: scale(1.03); opacity: 1; }
@@ -178,90 +76,22 @@
     .equip-animate {
       animation: equipPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    /* P.3 掃描相機區域（確保顯示在背景掃描圖之上，不會被蓋住） */
-    .scan-box-area {
-      position: absolute;
-      top: 20%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 72%;
-      aspect-ratio: 1 / 1;
-      border-radius: 28px;
-      overflow: hidden;
-      background: #cbd5e1;
-      z-index: 22;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .scan-status-hint {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #475569;
-      pointer-events: none;
-      z-index: 2;
-    }
+    /* 掃描視窗 */
     #qrReader {
       width: 100%;
       height: 100%;
-      position: relative;
-      z-index: 1;
     }
     #qrReader video {
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
     }
-
-    /* P.3 下方四色卡背按鈕（點擊啟動掃描／模擬刷卡） */
-    .scan-card-trigger {
-      position: absolute;
-      bottom: 12%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 108px;
-      height: 150px;
-      border-radius: 12px;
-      border: 3px solid #ffffff;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      overflow: hidden;
-      z-index: 25;
-      cursor: pointer;
-      background: #fff;
-      padding: 0;
-    }
-    .scan-card-trigger span {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 22px;
-    }
-    .scan-card-trigger span:nth-child(1) { background: #f43f5e; }
-    .scan-card-trigger span:nth-child(2) { background: #0ea5e9; }
-    .scan-card-trigger span:nth-child(3) { background: #a855f7; }
-    .scan-card-trigger span:nth-child(4) { background: #eab308; }
-    .scan-card-trigger:active {
-      transform: translateX(-50%) scale(0.95);
-    }
-
-    /* P.3-1 掃描結果遮罩（50% 黑底＋卡片由下往上滑入閃亮） */
+    /* P.3-1 掃描結果遮罩 */
     .scanned-overlay {
       position: absolute;
       inset: 0;
       z-index: 60;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.6);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -271,17 +101,16 @@
       display: none !important;
     }
     @keyframes cardSlideUp {
-      0% { transform: translateY(120%) scale(0.9); opacity: 0; }
-      70% { transform: translateY(-4%) scale(1.02); opacity: 1; }
+      0% { transform: translateY(100%) scale(0.9); opacity: 0; }
       100% { transform: translateY(0) scale(1); opacity: 1; }
     }
     .scanned-card-img {
       width: 72%;
-      max-width: 300px;
+      max-width: 280px;
       height: auto;
       border-radius: 16px;
-      box-shadow: 0 0 32px rgba(255, 255, 255, 0.75);
-      animation: cardSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: 0 0 32px rgba(255, 255, 255, 0.8);
+      animation: cardSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
@@ -290,7 +119,11 @@
 
     <!-- P.4：試衣間畫面 -->
     <section id="pageFitting" class="app-page">
-      <img id="p4BgImg" alt="背景" class="page-bg-img" />
+      <div class="absolute top-4 left-0 right-0 text-center z-20 pointer-events-none">
+        <span class="inline-block bg-pink-500 text-white text-sm font-extrabold px-5 py-1.5 rounded-full shadow-md border-2 border-white">
+          Aikatsu! 數位衣櫃
+        </span>
+      </div>
 
       <div class="character-stage">
         <div id="characterStage" class="character-stage-inner">
@@ -304,48 +137,44 @@
         </div>
       </div>
 
-      <img id="p4FrameImg" alt="編筐" class="frame-border-img" />
-      <img id="p4BannerImg" alt="我的角色橫幅" class="frame-banner-img" />
-
-      <button type="button" onclick="switchAppPage('scan')" class="back-arrow-btn" title="回上一頁">
-        <img id="p4BackImg" alt="上一頁" />
-      </button>
-
-      <!-- 暫時：右下角掃描卡片按鈕 -->
-      <button type="button" onclick="switchAppPage('scan')" class="temp-scan-btn" title="前往掃描卡片">
-        📷 掃描卡片
-      </button>
+      <div class="absolute bottom-6 left-0 right-0 flex justify-center z-30">
+        <button type="button" onclick="switchAppPage('scan')" class="bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-extrabold px-6 py-3 rounded-full shadow-lg border-2 border-white transition">
+          📷 掃描卡片 QR Code
+        </button>
+      </div>
     </section>
 
-    <!-- P.3：掃描卡片畫面 -->
-    <section id="pageScan" class="app-page hidden">
-      <!-- 底層：QR 相機畫面（對準背景掃描.PNG挖空的灰色方格洞口） -->
-      <div class="scan-box-area" onclick="startQrScanner()">
-        <div id="qrReader"></div>
-        <div id="scanStatusHint" class="scan-status-hint">正在啟動 QR 掃描鏡頭...<br>點擊下方卡背可模擬刷卡</div>
+    <!-- P.3：乾淨的 QR 掃描畫面（無多餘背景圖遮擋） -->
+    <section id="pageScan" class="app-page hidden bg-slate-900 flex flex-col items-center justify-between p-5">
+      <div class="w-full flex items-center justify-between z-20">
+        <button type="button" onclick="switchAppPage('fitting')" class="bg-white/20 text-white text-sm font-bold px-4 py-2 rounded-full backdrop-blur">
+          ← 返回試衣間
+        </button>
+        <span class="text-white text-sm font-bold">掃描卡片 QR</span>
       </div>
 
-      <!-- 中層：背景掃描.PNG（中間洞口去黑底後透明，露出底下的相機） -->
-      <img id="p3ScanBgImg" alt="背景掃描" class="scan-bg-overlay" />
+      <!-- 中央 QR 掃描框 -->
+      <div class="relative w-full max-w-[320px] aspect-square rounded-3xl overflow-hidden bg-black border-4 border-pink-400 shadow-2xl">
+        <div id="qrReader"></div>
+        <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none">
+          正在啟動鏡頭...
+        </div>
+      </div>
 
-      <!-- 下方四色卡背按鈕 -->
-      <button type="button" id="scanCardTrigger" class="scan-card-trigger" title="點擊開始掃描或模擬出卡">
-        <span>♥</span><span>♦</span><span>♠</span><span>♣</span>
-      </button>
-
-      <!-- 外框與橫幅 -->
-      <img id="p3FrameImg" alt="編筐" class="frame-border-img" />
-      <img id="p3BannerImg" alt="掃描卡片橫幅" class="frame-banner-img" />
-
-      <button type="button" onclick="switchAppPage('fitting')" class="back-arrow-btn" title="回上一頁">
-        <img id="p3BackImg" alt="上一頁" />
-      </button>
+      <!-- 底部操作按鈕 -->
+      <div class="w-full flex flex-col items-center gap-3 z-20 mb-2">
+        <p id="scanDebugText" class="text-xs text-pink-200 font-medium text-center min-h-[1rem]"></p>
+        <button type="button" id="scanCardTrigger" class="bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold px-6 py-3 rounded-full shadow-lg border-2 border-white/80 active:scale-95 transition">
+          模擬刷卡 (02-08)
+        </button>
+      </div>
 
       <!-- P.3-1：出卡遮罩 -->
       <div id="scannedCardOverlay" class="scanned-overlay hidden" onclick="closeScannedOverlay()">
         <div class="flex flex-col items-center gap-3 w-full px-6">
           <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" />
-          <div id="scannedResultText" class="text-white text-xs font-bold bg-black/70 px-3 py-1.5 rounded-full max-w-[90%] truncate hidden"></div>
+          <div id="scannedResultText" class="text-white text-xs font-bold bg-black/75 px-4 py-2 rounded-full max-w-[90%] truncate hidden"></div>
+          <span class="text-white/80 text-xs mt-1">點擊任意處關閉</span>
         </div>
       </div>
     </section>
@@ -353,17 +182,6 @@
   </div>
 
   <script>
-    // UI 素材候選路徑（優先讀取 素材/ 資料夾）
-    const UI_ASSET_CANDIDATES = {
-      back: ["素材/上一頁.PNG", "素材/上一頁.png", "上一頁.PNG"],
-      bgFitting: ["素材/背景.PNG", "素材/背景.png", "背景.PNG"],
-      frame: ["素材/編筐.PNG", "素材/編筐.png", "編筐.PNG"],
-      bgScan: ["素材/背景掃描.PNG", "素材/背景掃描.png", "背景掃描.PNG"],
-      fittingBanner: ["素材/我的角色橫幅.PNG", "素材/我的角色橫幅.png", "素材/掃描卡片橫幅.PNG"],
-      scanBanner: ["素材/掃描卡片橫幅.PNG", "素材/掃描卡片橫幅.png", "掃描卡片橫幅.PNG"]
-    };
-
-    // 素體與初始服裝候選路徑
     const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素材/素體.PNG", "素體.JPG"];
     const DEFAULT_OUTFIT_CANDIDATES = {
       top: ["初始上衣.PNG", "初始上衣.png", "衣服/初始上衣.PNG", "素材/初始上衣.PNG"],
@@ -371,25 +189,20 @@
       shoes: ["初始鞋子.PNG", "初始鞋子.png", "衣服/初始鞋子.PNG", "素材/初始鞋子.PNG"]
     };
 
-    // QR Code 對照表（以後新增卡片只要在這裡多加一組即可）
-    // key 可填完整網址或 id= 後面的字串
+    // QR Code 對照表
     const QR_CARD_MAP = {
       "B008ZZ200C4RnpCCtmlTQ": {
         name: "02-08",
-        category: "top", // top / skirt / dress / shoes / accessory
+        category: "top",
         card: "卡片/aikatsu/2014第2彈/上衣/02-08_card.PNG",
         outfit: "衣服/aikatsu/2014第2彈/上衣/02-08.PNG"
       }
     };
 
-    const uiAssetData = {};
-    const defaultOutfitData = { top: null, skirt: null, shoes: null };
-    let baseBodySrc = null;
     let html5QrCode = null;
     let isScanning = false;
     let isHandlingScan = false;
 
-    // 依序嘗試載入可用圖片路徑
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
         let idx = 0;
@@ -408,8 +221,7 @@
       });
     }
 
-    // 輕量去黑底（限制最大寬高 900px 避免 iOS 手機記憶體當機）
-    function removeBlackBackgroundFromImage(src, threshold = 28) {
+    function removeBlackBackgroundFromImage(src, threshold = 24) {
       return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
@@ -442,13 +254,6 @@
       });
     }
 
-    // 綁定圖片元素
-    function bindImg(id, src) {
-      const el = document.getElementById(id);
-      if (el && src) el.src = src;
-    }
-
-    // 設定圖層圖片（animate = false 時無彈跳動畫）
     function setLayerImage(layerId, src, animate = true) {
       const layer = document.getElementById(layerId);
       if (!layer) return;
@@ -467,7 +272,6 @@
       }
     }
 
-    // 切換 P.4 試衣間 / P.3 掃描頁
     function switchAppPage(page) {
       const p4 = document.getElementById("pageFitting");
       const p3 = document.getElementById("pageScan");
@@ -477,13 +281,12 @@
         startQrScanner();
       } else {
         stopQrScanner();
-        closeScannedOverlay();
+        closeScannedOverlay(false);
         p3.classList.add("hidden");
         p4.classList.remove("hidden");
       }
     }
 
-    // 停止鏡頭 QR 掃描
     function stopQrScanner() {
       if (html5QrCode && isScanning) {
         html5QrCode.stop().then(() => {
@@ -494,22 +297,22 @@
       }
     }
 
-    // 關閉 P.3-1 掃描結果遮罩並恢復掃描
-    function closeScannedOverlay() {
-      const overlay = document.getElementById("scannedCardOverlay");
-      if (overlay) overlay.classList.add("hidden");
-      const textEl = document.getElementById("scannedResultText");
-      if (textEl) textEl.classList.add("hidden");
-      const pageScan = document.getElementById("pageScan");
-      if (pageScan && !pageScan.classList.contains("hidden")) {
-        startQrScanner();
+    function closeScannedOverlay(restartScan = true) {
+      document.getElementById("scannedCardOverlay").classList.add("hidden");
+      document.getElementById("scannedResultText").classList.add("hidden");
+      if (restartScan) {
+        const pageScan = document.getElementById("pageScan");
+        if (pageScan && !pageScan.classList.contains("hidden")) {
+          startQrScanner();
+        }
       }
     }
-    // 啟動鏡頭 QR 掃描（最穩定版本：不亂改 qrbox、關閉易卡死的實驗性設定）
+
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
+      const debugEl = document.getElementById("scanDebugText");
       if (typeof Html5Qrcode === "undefined") {
-        if (hint) hint.innerHTML = "尚未載入掃描元件<br>點擊下方卡背可模擬刷卡";
+        if (hint) hint.textContent = "尚未載入掃描元件";
         return;
       }
       if (!html5QrCode) {
@@ -518,13 +321,13 @@
       if (isScanning) return;
       if (hint) {
         hint.classList.remove("hidden");
-        hint.innerHTML = "正在啟動鏡頭...";
+        hint.textContent = "正在啟動鏡頭...";
       }
 
-      // 掃描成功後的統一處理
       const handleScanSuccess = (decodedText) => {
         if (isHandlingScan) return;
         isHandlingScan = true;
+        if (debugEl) debugEl.textContent = `掃到：${decodedText}`;
         stopQrScanner();
         applyScannedOutfit(decodedText).finally(() => {
           setTimeout(() => { isHandlingScan = false; }, 800);
@@ -544,19 +347,17 @@
         isScanning = false;
         if (hint) {
           hint.classList.remove("hidden");
-          hint.innerHTML = `無法開啟鏡頭（請確認相機權限）<br>點擊下方卡背可模擬刷卡`;
+          hint.textContent = "無法開啟鏡頭，請確認相機權限或使用模擬刷卡";
         }
       }
     }
 
-    // 根據 QR Code 內容找出對應的卡片圖與衣服圖並執行換裝
     async function applyScannedOutfit(rawText) {
       const code = (rawText || "").trim();
       const img = document.getElementById("scannedCardImg");
       const textEl = document.getElementById("scannedResultText");
       const overlay = document.getElementById("scannedCardOverlay");
 
-      // 先檢查是否符合 QR_CARD_MAP 對照表（例如 http://aikatsu.com/qr/id=B008ZZ200C4RnpCCtmlTQ）
       let matchedEntry = QR_CARD_MAP[code] || null;
       if (!matchedEntry && code) {
         const matchedKey = Object.keys(QR_CARD_MAP).find((key) => code.includes(key));
@@ -565,13 +366,10 @@
 
       if (matchedEntry) {
         img.src = matchedEntry.card;
-        if (textEl) {
-          textEl.textContent = `已掃描：${matchedEntry.name}`;
-          textEl.classList.remove("hidden");
-        }
+        textEl.textContent = `已換上：${matchedEntry.name}`;
+        textEl.classList.remove("hidden");
         overlay.classList.remove("hidden");
 
-        // 幫角色換上對應部位的服裝（並播放彈跳動畫）
         const cleanOutfit = await removeBlackBackgroundFromImage(matchedEntry.outfit, 24);
         if (matchedEntry.category === "dress") {
           setLayerImage("topClothLayer", null, false);
@@ -591,77 +389,37 @@
         return;
       }
 
-      // 1. 若不在對照表內，立刻顯示掃到的原始內容，方便確認 QR Code 是否掃成功
-      if (img) img.src = "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected";
-      if (textEl) {
-        textEl.textContent = code ? `掃到未知 QR：${code}` : "未讀取到 QR 內容";
-        textEl.classList.remove("hidden");
-      }
-      if (overlay) overlay.classList.remove("hidden");
+      img.src = "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected";
+      textEl.textContent = code ? `掃到未知 QR：${code}` : "未讀取到 QR 內容";
+      textEl.classList.remove("hidden");
+      overlay.classList.remove("hidden");
     }
 
-    // 保留舊名稱供模擬按鈕呼叫
-    function showMockCard(decodedText = "") {
-      applyScannedOutfit(decodedText);
-    }
-
-    // 初始化所有素材：素體與初始服裝同時載入完再一起顯示（無動畫）
     async function initStageAssets() {
-      try {
-        const uiEntries = await Promise.all(
-          Object.entries(UI_ASSET_CANDIDATES).map(async ([key, candidates]) => {
-            const resolved = await resolveFirstAvailableImage(candidates, candidates[0]);
-            if (!resolved) return [key, null];
-            const needsRemoveBlack = key === "frame" || key === "bgScan" || key === "scanBanner" || key === "fittingBanner";
-            const finalSrc = needsRemoveBlack ? await removeBlackBackgroundFromImage(resolved, 28) : resolved;
-            return [key, finalSrc];
-          })
-        );
-        uiEntries.forEach(([k, v]) => { uiAssetData[k] = v; });
+      const [bodyUrl, topUrl, skirtUrl, shoesUrl] = await Promise.all([
+        resolveFirstAvailableImage(BASE_BODY_CANDIDATES, null),
+        resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.top, null),
+        resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.skirt, null),
+        resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.shoes, null)
+      ]);
 
-        bindImg("p4BackImg", uiAssetData.back);
-        bindImg("p3BackImg", uiAssetData.back);
-        bindImg("p4BgImg", uiAssetData.bgFitting);
-        bindImg("p4FrameImg", uiAssetData.frame);
-        bindImg("p4BannerImg", uiAssetData.fittingBanner);
-        bindImg("p3FrameImg", uiAssetData.frame);
-        bindImg("p3BannerImg", uiAssetData.scanBanner);
-        bindImg("p3ScanBgImg", uiAssetData.bgScan);
+      const [bodyClean, topClean, skirtClean, shoesClean] = await Promise.all([
+        bodyUrl ? removeBlackBackgroundFromImage(bodyUrl, 24) : null,
+        topUrl ? removeBlackBackgroundFromImage(topUrl, 24) : null,
+        skirtUrl ? removeBlackBackgroundFromImage(skirtUrl, 24) : null,
+        shoesUrl ? removeBlackBackgroundFromImage(shoesUrl, 24) : null
+      ]);
 
-        // 同時載入素體與初始服裝
-        const [bodyUrl, topUrl, skirtUrl, shoesUrl] = await Promise.all([
-          resolveFirstAvailableImage(BASE_BODY_CANDIDATES, null),
-          resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.top, null),
-          resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.skirt, null),
-          resolveFirstAvailableImage(DEFAULT_OUTFIT_CANDIDATES.shoes, null)
-        ]);
-
-        const [bodyClean, topClean, skirtClean, shoesClean] = await Promise.all([
-          bodyUrl ? removeBlackBackgroundFromImage(bodyUrl, 24) : null,
-          topUrl ? removeBlackBackgroundFromImage(topUrl, 24) : null,
-          skirtUrl ? removeBlackBackgroundFromImage(skirtUrl, 24) : null,
-          shoesUrl ? removeBlackBackgroundFromImage(shoesUrl, 24) : null
-        ]);
-
-        baseBodySrc = bodyClean;
-        defaultOutfitData.top = topClean;
-        defaultOutfitData.skirt = skirtClean;
-        defaultOutfitData.shoes = shoesClean;
-
-        // 同時顯示素體與初始衣服（關閉動畫）
-        setLayerImage("baseBodyLayer", baseBodySrc, false);
-        setLayerImage("shoesClothLayer", defaultOutfitData.shoes, false);
-        setLayerImage("skirtClothLayer", defaultOutfitData.skirt, false);
-        setLayerImage("topClothLayer", defaultOutfitData.top, false);
-      } catch (err) {
-        console.error("初始化失敗:", err);
-      }
+      setLayerImage("baseBodyLayer", bodyClean, false);
+      setLayerImage("shoesClothLayer", shoesClean, false);
+      setLayerImage("skirtClothLayer", skirtClean, false);
+      setLayerImage("topClothLayer", topClean, false);
     }
 
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("scanCardTrigger").addEventListener("click", () => {
         if (isScanning) stopQrScanner();
-        showMockCard("http://aikatsu.com/qr/id=B008ZZ200C4RnpCCtmlTQ");
+        applyScannedOutfit("http://aikatsu.com/qr/id=B008ZZ200C4RnpCCtmlTQ");
       });
       initStageAssets();
     });
