@@ -140,12 +140,7 @@
       <!-- 背景與編筐 -->
       <img src="素材/背景.PNG" alt="背景" class="bg-decor-layer" style="z-index: 1;" />
       <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 25;" />
-
-      <div class="absolute top-4 left-0 right-0 text-center z-20 pointer-events-none">
-        <span class="inline-block bg-pink-500 text-white text-sm font-extrabold px-5 py-1.5 rounded-full shadow-md border-2 border-white">
-          Aikatsu! 數位衣櫃
-        </span>
-      </div>
+      <img src="素材/掃描卡片橫幅.PNG" alt="橫幅" class="bg-decor-layer" style="z-index: 26; object-fit: contain; object-position: top center;" />
 
       <div class="character-stage">
         <div id="characterStage" class="character-stage-inner">
@@ -167,9 +162,18 @@
     </section>
 
     <!-- P.3：掃描畫面（鏡頭與 jsQR 掃描邏輯完全保留不變） -->
-    <section id="pageScan" class="app-page hidden bg-slate-900 flex flex-col items-center justify-between p-5">
-      <!-- 背景與編筐、橫幅 -->
-      <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 1;" />
+    <section id="pageScan" class="app-page hidden bg-black flex flex-col items-center justify-between p-5">
+      <!-- 底層鏡頭（直接透過背景掃描.PNG 挖好的洞露出來，不再另外挖框） -->
+      <div id="qrReader" class="absolute inset-0 w-full h-full" style="z-index: 1;">
+        <video id="qrVideo" playsinline autoplay muted class="w-full h-full object-cover"></video>
+        <canvas id="qrCanvas" class="hidden"></canvas>
+      </div>
+      <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none" style="z-index: 2;">
+        正在啟動鏡頭...
+      </div>
+
+      <!-- 疊在鏡頭上方的背景掃描圖（使用你挖好的洞）、編筐與橫幅 -->
+      <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 10;" />
       <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 15;" />
       <img src="素材/掃描卡片橫幅.PNG" alt="掃描卡片橫幅" class="bg-decor-layer" style="z-index: 16; object-fit: contain; object-position: top center;" />
 
@@ -177,18 +181,6 @@
         <button type="button" onclick="switchAppPage('fitting')" class="p-1 active:scale-95 transition" aria-label="返回試衣間">
           <img src="素材/上一頁.PNG" alt="返回試衣間" class="back-btn-img" />
         </button>
-        <span class="text-white text-sm font-bold drop-shadow">掃描卡片 QR</span>
-      </div>
-
-      <!-- 中央 QR 掃描框 -->
-      <div class="relative w-full max-w-[320px] aspect-square rounded-3xl overflow-hidden bg-black border-4 border-pink-400 shadow-2xl z-10">
-        <div id="qrReader">
-          <video id="qrVideo" playsinline autoplay muted></video>
-          <canvas id="qrCanvas" class="hidden"></canvas>
-        </div>
-        <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none">
-          正在啟動鏡頭...
-        </div>
       </div>
 
       <!-- 底部操作按鈕 -->
