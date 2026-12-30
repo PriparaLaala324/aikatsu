@@ -325,8 +325,9 @@
         if (isHandlingScan) return;
         isHandlingScan = true;
         if (debugEl) debugEl.textContent = `掃到：${decodedText}`;
-        stopQrScanner();
+        // 先立刻跳出卡片遮罩並換裝，不被 stop() 非同步卡住
         applyScannedOutfit(decodedText).finally(() => {
+          stopQrScanner();
           setTimeout(() => { isHandlingScan = false; }, 800);
         });
       };
@@ -336,11 +337,7 @@
           { facingMode: "environment" },
           {
             fps: 15,
-            qrbox: (viewfinderWidth, viewfinderHeight) => {
-              const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-              const size = Math.max(160, Math.floor(minEdge * 0.78));
-              return { width: size, height: size };
-            },
+            aspectRatio: 1.0,
             videoConstraints: {
               facingMode: "environment",
               width: { ideal: 1920 },
