@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aikatsu! 偶像學園數位衣櫃</title>
-  <!-- 載入 Tailwind CSS 與 QR Code 掃描庫 -->
+  <!-- 載入 Tailwind CSS 與最穩定的 jsQR 掃描引擎 -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -80,11 +80,14 @@
     #qrReader {
       width: 100%;
       height: 100%;
+      position: relative;
+      background: #000;
     }
-    #qrReader video {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
+    #qrVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     /* P.3-1 掃描結果遮罩 */
     .scanned-overlay {
@@ -155,7 +158,10 @@
 
       <!-- 中央 QR 掃描框 -->
       <div class="relative w-full max-w-[320px] aspect-square rounded-3xl overflow-hidden bg-black border-4 border-pink-400 shadow-2xl">
-        <div id="qrReader"></div>
+        <div id="qrReader">
+          <video id="qrVideo" playsinline autoplay muted></video>
+          <canvas id="qrCanvas" class="hidden"></canvas>
+        </div>
         <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none">
           正在啟動鏡頭...
         </div>
@@ -199,7 +205,8 @@
       }
     };
 
-    let html5QrCode = null;
+    let cameraStream = null;
+    let scanRafId = null;
     let isScanning = false;
     let isHandlingScan = false;
 
@@ -296,24 +303,29 @@
     }
 
     function stopQrScanner() {
-      if (html5QrCode && isScanning) {
-        html5QrCode.stop().then(() => {
-          isScanning = false;
-        }).catch(() => {
-          isScanning = false;
-        });
+      isScanning = false;
+      if (scanRafId) {
+        cancelAnimationFrame(scanRafId);
+        scanRafId = null;
       }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById("qrVideo");
+      if (video) video.srcObject = null;
     }
 
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       const debugEl = document.getElementById("scanDebugText");
-      if (typeof Html5Qrcode === "undefined") {
-        if (hint) hint.textContent = "尚未載入掃描元件";
+      const video = document.getElementById("qrVideo");
+      const canvas = document.getElementById("qrCanvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+      if (typeof jsQR === "undefined") {
+        if (hint) hint.textContent = "尚未載入 jsQR 掃描元件";
         return;
-      }
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode("qrReader");
       }
       if (isScanning) return;
       if (hint) {
@@ -321,39 +333,23 @@
         hint.textContent = "正在啟動鏡頭...";
       }
 
-      const handleScanSuccess = (decodedText) => {
-        if (isHandlingScan) return;
-        isHandlingScan = true;
-        if (debugEl) debugEl.textContent = `掃到：${decodedText}`;
-        // 先立刻跳出卡片遮罩並換裝，不被 stop() 非同步卡住
-        applyScannedOutfit(decodedText).finally(() => {
-          stopQrScanner();
-          setTimeout(() => { isHandlingScan = false; }, 800);
-        });
-      };
-
       try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          {
-            fps: 15,
-            aspectRatio: 1.0,
-            videoConstraints: {
-              facingMode: "environment",
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
-            }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
           },
-          handleScanSuccess,
-          () => {}
-        );
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        await video.play();
         isScanning = true;
         if (hint) hint.classList.add("hidden");
 
         // 嘗試開啟硬體連續自動對焦與 2 倍鏡變焦（防模糊）
         try {
-          const videoEl = document.querySelector("#qrReader video");
-          const track = videoEl?.srcObject?.getVideoTracks?.()[0];
+          const track = cameraStream.getVideoTracks()[0];
           if (track && typeof track.getCapabilities === "function") {
             const caps = track.getCapabilities();
             const advanced = {};
@@ -368,8 +364,37 @@
             }
           }
         } catch (zoomErr) {
-          // 裝置不支援硬體對焦或變焦時維持預設清晰的畫面
+          // 裝置不支援硬體變焦時維持預設清晰畫面
         }
+
+        // 每幀直接用 jsQR 解碼（不依賴容器寬高與座標換算）
+        const scanLoop = () => {
+          if (!isScanning) return;
+          if (video.readyState === video.HAVE_ENOUGH_DATA && !isHandlingScan) {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            if (vw > 0 && vh > 0) {
+              canvas.width = vw;
+              canvas.height = vh;
+              ctx.drawImage(video, 0, 0, vw, vh);
+              const imageData = ctx.getImageData(0, 0, vw, vh);
+              const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: "attemptBoth"
+              });
+              if (code && code.data) {
+                isHandlingScan = true;
+                if (debugEl) debugEl.textContent = `掃到：${code.data}`;
+                applyScannedOutfit(code.data).finally(() => {
+                  stopQrScanner();
+                  setTimeout(() => { isHandlingScan = false; }, 600);
+                });
+                return;
+              }
+            }
+          }
+          scanRafId = requestAnimationFrame(scanLoop);
+        };
+        scanRafId = requestAnimationFrame(scanLoop);
       } catch (err) {
         isScanning = false;
         if (hint) {
