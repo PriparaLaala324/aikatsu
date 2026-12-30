@@ -376,6 +376,7 @@
     let baseBodySrc = null;
     let html5QrCode = null;
     let isScanning = false;
+    let isHandlingScan = false;
 
     // 依序嘗試載入可用圖片路徑
     function resolveFirstAvailableImage(candidates, fallback = null) {
@@ -535,13 +536,26 @@
 
       // 掃描成功後的統一處理
       const handleScanSuccess = (decodedText) => {
+        if (isHandlingScan) return;
+        isHandlingScan = true;
         console.log("QR 掃描成功:", decodedText);
+        if (hint) {
+          hint.classList.remove("hidden");
+          hint.innerHTML = `掃描成功！讀取中...`;
+        }
         stopQrScanner();
-        applyScannedOutfit(decodedText);
+        applyScannedOutfit(decodedText).finally(() => {
+          setTimeout(() => { isHandlingScan = false; }, 800);
+        });
       };
 
       const scanConfig = {
         fps: 15,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+          const boxSize = Math.max(120, Math.floor(minEdge * 0.78));
+          return { width: boxSize, height: boxSize };
+        },
         aspectRatio: 1.0,
         videoConstraints: {
           facingMode: "environment",
@@ -565,7 +579,14 @@
         try {
           await html5QrCode.start(
             { facingMode: "environment" },
-            { fps: 15, aspectRatio: 1.0 },
+            {
+              fps: 15,
+              qrbox: (w, h) => {
+                const s = Math.max(120, Math.floor(Math.min(w, h) * 0.78));
+                return { width: s, height: s };
+              },
+              aspectRatio: 1.0
+            },
             handleScanSuccess,
             () => {}
           );
