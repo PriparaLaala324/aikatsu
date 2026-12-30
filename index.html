@@ -505,7 +505,7 @@
         startQrScanner();
       }
     }
-    // 啟動鏡頭 QR 掃描（移除易卡死的實驗性 API，改用動態 qrbox 提升辨識率）
+    // 啟動鏡頭 QR 掃描（最穩定版本：不亂改 qrbox、關閉易卡死的實驗性設定）
     async function startQrScanner() {
       const hint = document.getElementById("scanStatusHint");
       if (typeof Html5Qrcode === "undefined") {
@@ -513,103 +513,38 @@
         return;
       }
       if (!html5QrCode) {
-        // 關閉實驗性 BarcodeDetector，避免部分手機 Safari / WebView 掃到卻沒反應
-        html5QrCode = new Html5Qrcode("qrReader", {
-          experimentalFeatures: { useBarCodeDetectorIfSupported: false },
-          verbose: false
-        });
+        html5QrCode = new Html5Qrcode("qrReader");
       }
       if (isScanning) return;
-      if (hint) hint.innerHTML = "正在啟動鏡頭...";
-
-      // 嘗試套用 2 倍鏡（硬體 Zoom 2x）與連續自動對焦
-      const applyTwoTimesZoom = async () => {
-        try {
-          const video = document.querySelector("#qrReader video");
-          if (!video) return;
-          const track = video.srcObject?.getVideoTracks?.()[0];
-          if (track && typeof track.getCapabilities === "function") {
-            const caps = track.getCapabilities();
-            if (caps.zoom) {
-              const targetZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 2.0));
-              await track.applyConstraints({
-                advanced: [{
-                  zoom: targetZoom,
-                  ...(caps.focusMode?.includes("continuous") ? { focusMode: "continuous" } : {})
-                }]
-              });
-            }
-          }
-        } catch (err) {
-          console.warn("硬體變焦套用略過:", err);
-        }
-      };
+      if (hint) {
+        hint.classList.remove("hidden");
+        hint.innerHTML = "正在啟動鏡頭...";
+      }
 
       // 掃描成功後的統一處理
       const handleScanSuccess = (decodedText) => {
         if (isHandlingScan) return;
         isHandlingScan = true;
-        console.log("QR 掃描成功:", decodedText);
-        if (hint) {
-          hint.classList.remove("hidden");
-          hint.innerHTML = `掃描成功！讀取中...`;
-        }
         stopQrScanner();
         applyScannedOutfit(decodedText).finally(() => {
           setTimeout(() => { isHandlingScan = false; }, 800);
         });
       };
 
-      const scanConfig = {
-        fps: 15,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-          const boxSize = Math.max(120, Math.floor(minEdge * 0.78));
-          return { width: boxSize, height: boxSize };
-        },
-        aspectRatio: 1.0,
-        videoConstraints: {
-          facingMode: "environment",
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      };
-
       try {
         await html5QrCode.start(
           { facingMode: "environment" },
-          scanConfig,
+          { fps: 10 },
           handleScanSuccess,
           () => {}
         );
         isScanning = true;
-        await applyTwoTimesZoom();
         if (hint) hint.classList.add("hidden");
-      } catch (e) {
-        // 若部分機型不支援 1920x1080 解析度約束，退回最穩定的純後鏡頭啟動
-        try {
-          await html5QrCode.start(
-            { facingMode: "environment" },
-            {
-              fps: 15,
-              qrbox: (w, h) => {
-                const s = Math.max(120, Math.floor(Math.min(w, h) * 0.78));
-                return { width: s, height: s };
-              },
-              aspectRatio: 1.0
-            },
-            handleScanSuccess,
-            () => {}
-          );
-          isScanning = true;
-          await applyTwoTimesZoom();
-          if (hint) hint.classList.add("hidden");
-        } catch (err) {
-          isScanning = false;
-          if (hint) {
-            hint.classList.remove("hidden");
-            hint.innerHTML = `無法開啟鏡頭（請確認相機權限）<br><span style="font-size:11px;opacity:0.8;">${err?.message || err}</span><br>點擊下方卡背可模擬刷卡`;
-          }
+      } catch (err) {
+        isScanning = false;
+        if (hint) {
+          hint.classList.remove("hidden");
+          hint.innerHTML = `無法開啟鏡頭（請確認相機權限）<br>點擊下方卡背可模擬刷卡`;
         }
       }
     }
