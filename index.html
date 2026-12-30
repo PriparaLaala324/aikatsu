@@ -264,6 +264,14 @@
         return;
       }
       layer.src = src;
+      layer.classList.remove("hidden");
+      if (animate) {
+        layer.classList.remove("equip-animate");
+        void layer.offsetWidth;
+        layer.classList.add("equip-animate");
+      }
+    }
+
     function closeScannedOverlay(goToFitting = true) {
       document.getElementById("scannedCardOverlay").classList.add("hidden");
       document.getElementById("scannedResultText").classList.add("hidden");
@@ -294,17 +302,6 @@
         }).catch(() => {
           isScanning = false;
         });
-      }
-    }
-
-    function closeScannedOverlay(restartScan = true) {
-      document.getElementById("scannedCardOverlay").classList.add("hidden");
-      document.getElementById("scannedResultText").classList.add("hidden");
-      if (restartScan) {
-        const pageScan = document.getElementById("pageScan");
-        if (pageScan && !pageScan.classList.contains("hidden")) {
-          startQrScanner();
-        }
       }
     }
 
