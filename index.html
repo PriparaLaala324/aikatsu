@@ -389,16 +389,6 @@
     let isScanning = false;
     let isHandlingScan = false;
 
-    // QR Code 對照表（以後新增卡片只要照這個格式往下加即可）
-    const QR_CARD_DATABASE = {
-      "http://aikatsu.com/qr/id=B007AZ500SsTWs9aSb6bb": {
-        name: "2014第2彈 02-08 上衣",
-        type: "top", // 可填: top / skirt / shoes / dress / accessory
-        card: "卡片/aikatsu/2014第2彈/上衣/02-08_card.PNG",
-        cloth: "衣服/aikatsu/2014第2彈/上衣/02-08.PNG"
-      }
-    };
-
     // 依序嘗試載入可用圖片路徑
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
@@ -666,16 +656,13 @@
         return;
       }
 
-      // 1. 若不在對照表內，嘗試直接在「卡片/」資料夾找對應的卡片圖片
-      const cardCandidates = code
-        ? [
-            `卡片/${code}.PNG`,
-            `卡片/${code}.png`,
-            `卡片/${code}.JPG`,
-            `卡片/${code}.jpg`,
-            code
-          ]
-        : [];
+      // 1. 若不在對照表內，立刻顯示掃到的原始內容，方便確認 QR Code 是否掃成功
+      if (img) img.src = "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected";
+      if (textEl) {
+        textEl.textContent = code ? `掃到未知 QR：${code}` : "未讀取到 QR 內容";
+        textEl.classList.remove("hidden");
+      }
+      if (overlay) overlay.classList.remove("hidden");
     }
 
     // 保留舊名稱供模擬按鈕呼叫
@@ -738,12 +725,8 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("scanCardTrigger").addEventListener("click", () => {
-        if (!isScanning) {
-          showMockCard("http://aikatsu.com/qr/id=B007AZ500SsTWs9aSb6bb");
-        } else {
-          stopQrScanner();
-          showMockCard("http://aikatsu.com/qr/id=B007AZ500SsTWs9aSb6bb");
-        }
+        if (isScanning) stopQrScanner();
+        showMockCard("http://aikatsu.com/qr/id=B008ZZ200C4RnpCCtmlTQ");
       });
       initStageAssets();
     });
