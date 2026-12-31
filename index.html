@@ -57,7 +57,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 10;
+      z-index: 27;
       pointer-events: none;
     }
     .character-stage-inner {
@@ -73,6 +73,10 @@
       height: 100%;
       object-fit: contain;
       pointer-events: none;
+      display: block;
+    }
+    .stage-layer.hidden {
+      display: none !important;
     }
     @keyframes equipPop {
       0% { transform: scale(0.94); opacity: 0.7; }
@@ -134,9 +138,9 @@
     <!-- P.4：試衣間畫面 -->
     <section id="pageFitting" class="app-page">
       <!-- 背景與編筐 -->
-      <img src="素材/背景.PNG" alt="背景" class="bg-decor-layer" style="z-index: 1;" />
-      <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 25;" />
-      <img src="素材/掃描卡片橫幅.PNG" alt="橫幅" class="bg-decor-layer" style="z-index: 26;" />
+      <img src="素材/背景.PNG" alt="背景" class="bg-decor-layer" style="z-index: 1;" onerror="handleAssetError(this)" />
+      <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 25;" onerror="handleAssetError(this)" />
+      <img src="素材/掃描卡片橫幅.PNG" alt="橫幅" class="bg-decor-layer" style="z-index: 26;" onerror="handleAssetError(this)" />
 
       <div class="character-stage">
         <div id="characterStage" class="character-stage-inner">
@@ -155,6 +159,7 @@
           📷 掃描卡片 QR Code
         </button>
       </div>
+      <div id="assetErrorBanner" class="hidden absolute top-3 left-3 right-3 z-50 bg-black/80 text-amber-200 text-[11px] px-3 py-2 rounded-xl border border-amber-400/50" onclick="this.classList.add('hidden')"></div>
     </section>
 
     <!-- P.3：掃描畫面（鏡頭與 jsQR 掃描邏輯完全保留不變） -->
@@ -168,15 +173,15 @@
         正在啟動鏡頭...
       </div>
       <!-- 疊在鏡頭上方的背景掃描圖（使用你挖好的洞）、編筐、橫幅與掃描裝飾 -->
-      <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 10;" />
-      <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 15;" />
-      <img src="素材/掃描卡片橫幅.PNG" alt="掃描卡片橫幅" class="bg-decor-layer" style="z-index: 16;" />
-      <img src="素材/掃描裝飾.PNG" alt="掃描裝飾" class="bg-decor-layer" style="z-index: 17;" />
+      <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 10;" onerror="handleAssetError(this)" />
+      <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 15;" onerror="handleAssetError(this)" />
+      <img src="素材/掃描卡片橫幅.PNG" alt="掃描卡片橫幅" class="bg-decor-layer" style="z-index: 16;" onerror="handleAssetError(this)" />
+      <img src="素材/掃描裝飾.PNG" alt="掃描裝飾" class="bg-decor-layer" style="z-index: 17;" onerror="handleAssetError(this)" />
 
       <!-- 左上角上一頁箭頭（置於編筐與背景最上層，點擊回到素體介面） -->
       <div class="absolute top-12 left-5" style="z-index: 40;">
         <button type="button" onclick="switchAppPage('fitting')" class="p-1 active:scale-95 transition cursor-pointer" aria-label="返回試衣間">
-          <img src="素材/上一頁.PNG" alt="返回試衣間" class="back-btn-img" />
+          <img src="素材/上一頁.PNG" alt="返回試衣間" class="back-btn-img" onerror="handleAssetError(this)" />
         </button>
       </div>
 
@@ -201,10 +206,10 @@
   </div>
 
   <script>
-    const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素材/素體.PNG", "素體.JPG"];
+    const BASE_BODY_CANDIDATES = ["素體.PNG", "素體.png", "素材/素體.PNG", "素材/素體.png", "素體.JPG", "衣服/素體.PNG"];
     const DEFAULT_OUTFIT_CANDIDATES = {
       top: ["初始上衣.PNG", "初始上衣.png", "衣服/初始上衣.PNG", "素材/初始上衣.PNG"],
-      skirt: ["初始褲子.PNG", "初始褲子.png", "衣服/初始褲子.PNG", "素材/初始褲子.PNG"],
+      skirt: ["初始褲子.PNG", "初始褲子.png", "衣服/初始褲子.PNG", "素材/初始褲子.PNG", "初始裙子.PNG"],
       shoes: ["初始鞋子.PNG", "初始鞋子.png", "衣服/初始鞋子.PNG", "素材/初始鞋子.PNG"]
     };
 
@@ -277,6 +282,19 @@
     let scanRafId = null;
     let isScanning = false;
     let isHandlingScan = false;
+    const failedAssets = new Set();
+
+    function handleAssetError(imgEl) {
+      if (!imgEl) return;
+      const src = imgEl.getAttribute("src") || "";
+      if (!src || failedAssets.has(src)) return;
+      failedAssets.add(src);
+      const banner = document.getElementById("assetErrorBanner");
+      if (banner) {
+        banner.textContent = `找不到圖片（點此關閉）：${Array.from(failedAssets).join("、")}`;
+        banner.classList.remove("hidden");
+      }
+    }
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
@@ -555,10 +573,11 @@
         shoesUrl ? removeBlackBackgroundFromImage(shoesUrl, 24) : null
       ]);
 
-      setLayerImage("baseBodyLayer", bodyClean, false);
-      setLayerImage("shoesClothLayer", shoesClean, false);
-      setLayerImage("skirtClothLayer", skirtClean, false);
-      setLayerImage("topClothLayer", topClean, false);
+      // 若去背結果為空或異常，直接保底顯示原始圖片，避免「沒顯示」
+      setLayerImage("baseBodyLayer", bodyClean || bodyUrl, false);
+      setLayerImage("shoesClothLayer", shoesClean || shoesUrl, false);
+      setLayerImage("skirtClothLayer", skirtClean || skirtUrl, false);
+      setLayerImage("topClothLayer", topClean || topUrl, false);
     }
 
     document.addEventListener("DOMContentLoaded", () => {
