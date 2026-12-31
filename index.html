@@ -301,6 +301,7 @@
     let scanRafId = null;
     let isScanning = false;
     let isHandlingScan = false;
+    let defaultSkirtSrc = null;
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
@@ -583,6 +584,11 @@
         } else if (matchedEntry.category === "top") {
           setLayerImage("dressClothLayer", null, false);
           setLayerImage("topClothLayer", cleanOutfit, true);
+          // 換上上衣時，若目前沒有裙子/褲子圖層（例如剛脫下洋裝），補回初始褲子
+          const skirtLayer = document.getElementById("skirtClothLayer");
+          if ((!skirtLayer || !skirtLayer.getAttribute("src")) && defaultSkirtSrc) {
+            setLayerImage("skirtClothLayer", defaultSkirtSrc, false);
+          }
           setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
         } else if (matchedEntry.category === "skirt" || matchedEntry.category === "bottom") {
           setLayerImage("dressClothLayer", null, false);
@@ -624,9 +630,10 @@
       ]);
 
       // 若去背結果為空或異常，直接保底顯示原始圖片，避免「沒顯示」
+      defaultSkirtSrc = skirtClean || skirtUrl || null;
       setLayerImage("baseBodyLayer", bodyClean || bodyUrl, false);
       setLayerImage("shoesClothLayer", shoesClean || shoesUrl, false);
-      setLayerImage("skirtClothLayer", skirtClean || skirtUrl, false);
+      setLayerImage("skirtClothLayer", defaultSkirtSrc, false);
       setLayerImage("topClothLayer", topClean || topUrl, false);
     }
 
