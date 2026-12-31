@@ -81,6 +81,11 @@
     @keyframes equipPop {
       0% { transform: scale(0.94); opacity: 0.7; }
       60% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .equip-animate {
+      animation: equipPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     /* 掃描視窗（限制在背景掃描.PNG 挖洞區域，不擴張到全螢幕） */
     #qrReader {
       position: absolute;
@@ -105,7 +110,7 @@
       position: absolute;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.5) !important;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -115,23 +120,24 @@
       display: none !important;
     }
     @keyframes cardSlideUp {
-      0% { transform: translateY(110%) scale(0.92); opacity: 0; }
-      72% { transform: translateY(-10px) scale(1.02); opacity: 1; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
+      0% { transform: translate3d(0, 120%, 0) scale(0.92); opacity: 0; }
+      72% { transform: translate3d(0, -10px, 0) scale(1.02); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
     }
     .scanned-card-img {
-      width: 86%;
-      max-width: 380px;
-      max-height: 76dvh;
+      width: 90%;
+      max-width: 400px;
+      max-height: 78dvh;
       object-fit: contain;
       height: auto;
       border-radius: 16px;
       box-shadow: 0 0 36px rgba(255, 255, 255, 0.85);
-      transform: translateY(110%);
+      transform: translate3d(0, 120%, 0);
       opacity: 0;
+      will-change: transform, opacity;
     }
     .scanned-card-img.slide-up-animate {
-      animation: cardSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: cardSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
     }
   </style>
 </head>
