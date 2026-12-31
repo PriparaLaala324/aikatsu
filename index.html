@@ -134,6 +134,20 @@
 </head>
 <body>
   <div class="aikatsu-phone-frame">
+    <script>
+      function handleAssetError(imgEl) {
+        if (!imgEl) return;
+        imgEl.onerror = null;
+        imgEl.classList.add("hidden");
+      }
+
+      function handleScannedCardError(imgEl) {
+        if (!imgEl) return;
+        // 避免破圖方塊卡在畫面中央，改顯示可辨識的提示卡面
+        imgEl.onerror = null;
+        imgEl.src = "https://placehold.co/300x420/f472b6/ffffff?text=Card+Not+Found";
+      }
+    </script>
 
     <!-- P.4：試衣間畫面 -->
     <section id="pageFitting" class="app-page">
@@ -281,18 +295,6 @@
     let scanRafId = null;
     let isScanning = false;
     let isHandlingScan = false;
-
-    function handleScannedCardError(imgEl) {
-      if (!imgEl) return;
-      // 避免破圖方塊卡在畫面中央，改顯示可辨識的提示卡面
-      imgEl.onerror = null;
-      imgEl.src = "https://placehold.co/300x420/f472b6/ffffff?text=Card+Not+Found";
-    }
-
-    function handleAssetError(imgEl) {
-      if (!imgEl) return;
-      imgEl.onerror = null;
-    }
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
@@ -503,16 +505,18 @@
       }
 
       if (matchedEntry) {
+        // 重新掛載破圖保底，並強制重置動畫狀態以確保每次刷卡都會由下往上滑出
+        img.onerror = () => handleScannedCardError(img);
+        img.style.animation = "none";
+        img.classList.remove("slide-up-animate");
         img.src = matchedEntry.card;
         textEl.textContent = `已換上：${matchedEntry.name}`;
         textEl.classList.remove("hidden");
-        img.classList.remove("slide-up-animate");
         overlay.classList.remove("hidden");
-        // 等待遮罩顯示完成後再觸發滑出動畫，確保手機瀏覽器不跳幀
+        void img.offsetWidth;
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            img.classList.add("slide-up-animate");
-          });
+          img.style.animation = "";
+          img.classList.add("slide-up-animate");
         });
 
         const cleanOutfit = await removeBlackBackgroundFromImage(matchedEntry.outfit, 24);
@@ -544,15 +548,17 @@
         return;
       }
 
+      img.onerror = () => handleScannedCardError(img);
+      img.style.animation = "none";
+      img.classList.remove("slide-up-animate");
       img.src = "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected";
       textEl.textContent = code ? `掃到未知 QR：${code}` : "未讀取到 QR 內容";
       textEl.classList.remove("hidden");
-      img.classList.remove("slide-up-animate");
       overlay.classList.remove("hidden");
+      void img.offsetWidth;
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          img.classList.add("slide-up-animate");
-        });
+        img.style.animation = "";
+        img.classList.add("slide-up-animate");
       });
     }
 
