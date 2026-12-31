@@ -89,12 +89,12 @@
     /* 掃描視窗（限制在背景掃描.PNG 挖洞區域，不擴張到全螢幕） */
     #qrReader {
       position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 72%;
-      height: 46%;
-      transform: translate(-50%, -47%);
-      border-radius: 18px;
+    /* 掃描視窗（對齊背景掃描.PNG 挖洞區域，不位移） */
+    #qrReader {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       background: #000;
       z-index: 2;
