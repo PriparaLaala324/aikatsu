@@ -275,7 +275,7 @@
         category: "shoes",
         card: "卡片/aikatsu/2014第2彈/鞋子/02-16_card.PNG",
         outfit: "衣服/aikatsu/2014第2彈/鞋子/02-16.PNG",
-        backOutfit: "衣服/aikatsu/2014第2彈/鞋子/02-16_back.PNG"
+        backOutfit: "衣服/aikatsu/2014第2彈/洋裝/02-16_back.PNG"
       },
       "B017": {
         name: "02-17",
@@ -303,6 +303,70 @@
     let isHandlingScan = false;
     let defaultTopSrc = null;
     let defaultSkirtSrc = null;
+
+    // 記錄各服裝圖層目前穿的是哪張素材（用於 02-14 / 02-15 / 02-16 特殊疊層順序）
+    const layerSourceTracker = {
+      backClothLayer: "",
+      shoesClothLayer: "",
+      skirtClothLayer: "",
+      topClothLayer: "",
+      dressClothLayer: "",
+      accessoryClothLayer: ""
+    };
+
+    const DEFAULT_LAYER_Z_INDEX = {
+      backClothLayer: 5,
+      baseBodyLayer: 10,
+      shoesClothLayer: 15,
+      skirtClothLayer: 16,
+      topClothLayer: 17,
+      dressClothLayer: 18,
+      accessoryClothLayer: 19
+    };
+
+    function syncSpecialOutfitZIndex() {
+      // 先恢復所有圖層的預設 z-index
+      Object.entries(DEFAULT_LAYER_Z_INDEX).forEach(([id, z]) => {
+        const el = document.getElementById(id);
+        if (el) el.style.zIndex = String(z);
+      });
+
+      // 收集目前有顯示的 02-14 / 02-15 / 02-16 圖層
+      const trackedIds = [
+        "backClothLayer",
+        "shoesClothLayer",
+        "skirtClothLayer",
+        "topClothLayer",
+        "dressClothLayer",
+        "accessoryClothLayer"
+      ];
+
+      const present = {
+        "02-14": [],
+        "02-15": [],
+        "02-16": []
+      };
+
+      trackedIds.forEach((id) => {
+        const el = document.getElementById(id);
+        const rawSrc = layerSourceTracker[id] || "";
+        if (!el || el.classList.contains("hidden") || !el.getAttribute("src")) return;
+        if (rawSrc.includes("02-14.PNG")) present["02-14"].push(el);
+        if (rawSrc.includes("02-15.PNG")) present["02-15"].push(el);
+        if (rawSrc.includes("02-16.PNG")) present["02-16"].push(el);
+      });
+
+      // 若三者同時存在，強制 02-14 < 02-15 < 02-16；若任兩者存在也維持相同相對大小
+      const activeCodes = ["02-14", "02-15", "02-16"].filter((code) => present[code].length > 0);
+      if (activeCodes.length >= 2) {
+        let nextZ = 30;
+        ["02-14", "02-15", "02-16"].forEach((code) => {
+          present[code].forEach((el) => {
+            el.style.zIndex = String(nextZ++);
+          });
+        });
+      }
+    }
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
       return new Promise((resolve) => {
@@ -355,17 +419,25 @@
       });
     }
 
-    function setLayerImage(layerId, src, animate = true) {
+    function setLayerImage(layerId, src, animate = true, rawSrc = null) {
       const layer = document.getElementById(layerId);
       if (!layer) return;
       if (!src) {
         layer.removeAttribute("src");
         layer.classList.add("hidden");
         layer.classList.remove("equip-animate");
+        if (layerId in layerSourceTracker) {
+          layerSourceTracker[layerId] = "";
+        }
+        syncSpecialOutfitZIndex();
         return;
       }
       layer.src = src;
       layer.classList.remove("hidden");
+      if (layerId in layerSourceTracker) {
+        layerSourceTracker[layerId] = rawSrc !== null ? rawSrc : src;
+      }
+      syncSpecialOutfitZIndex();
       if (animate) {
         layer.classList.remove("equip-animate");
         void layer.offsetWidth;
@@ -580,33 +652,33 @@
         if (matchedEntry.category === "dress") {
           setLayerImage("topClothLayer", null, false);
           setLayerImage("skirtClothLayer", null, false);
-          setLayerImage("dressClothLayer", cleanOutfit, true);
-          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
+          setLayerImage("dressClothLayer", cleanOutfit, true, matchedEntry.outfit);
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit, matchedEntry.backOutfit || "");
         } else if (matchedEntry.category === "top") {
           setLayerImage("dressClothLayer", null, false);
-          setLayerImage("topClothLayer", cleanOutfit, true);
+          setLayerImage("topClothLayer", cleanOutfit, true, matchedEntry.outfit);
           // 換上上衣時，若目前沒有裙子/褲子圖層（例如剛脫下洋裝），補回初始褲子
           const skirtLayer = document.getElementById("skirtClothLayer");
           if ((!skirtLayer || !skirtLayer.getAttribute("src")) && defaultSkirtSrc) {
             setLayerImage("skirtClothLayer", defaultSkirtSrc, false);
           }
-          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit, matchedEntry.backOutfit || "");
         } else if (matchedEntry.category === "skirt" || matchedEntry.category === "bottom") {
           setLayerImage("dressClothLayer", null, false);
-          setLayerImage("skirtClothLayer", cleanOutfit, true);
+          setLayerImage("skirtClothLayer", cleanOutfit, true, matchedEntry.outfit);
           // 換上裙子/褲子時，若目前沒有上衣圖層（例如剛脫下洋裝），補回初始上衣
           const topLayer = document.getElementById("topClothLayer");
           if ((!topLayer || !topLayer.getAttribute("src")) && defaultTopSrc) {
             setLayerImage("topClothLayer", defaultTopSrc, false);
           }
-          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit, matchedEntry.backOutfit || "");
         } else if (matchedEntry.category === "shoes") {
-          setLayerImage("shoesClothLayer", cleanOutfit, true);
+          setLayerImage("shoesClothLayer", cleanOutfit, true, matchedEntry.outfit);
           if (cleanBackOutfit) {
-            setLayerImage("backClothLayer", cleanBackOutfit, true);
+            setLayerImage("backClothLayer", cleanBackOutfit, true, matchedEntry.backOutfit || "");
           }
         } else if (matchedEntry.category === "accessory") {
-          setLayerImage("accessoryClothLayer", cleanOutfit, true);
+          setLayerImage("accessoryClothLayer", cleanOutfit, true, matchedEntry.outfit);
         }
         return;
       }
