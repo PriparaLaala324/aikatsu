@@ -304,16 +304,7 @@
     let defaultTopSrc = null;
     let defaultSkirtSrc = null;
 
-    // 記錄各服裝圖層目前穿的是哪張素材（用於 02-14 / 02-15 / 02-16 特殊疊層順序）
-    const layerSourceTracker = {
-      backClothLayer: "",
-      shoesClothLayer: "",
-      skirtClothLayer: "",
-      topClothLayer: "",
-      dressClothLayer: "",
-      accessoryClothLayer: ""
-    };
-
+    // 預設圖層 z-index（與舞台 HTML 保持一致，供特殊套裝排序後還原）
     const DEFAULT_LAYER_Z_INDEX = {
       backClothLayer: 5,
       baseBodyLayer: 10,
@@ -324,12 +315,39 @@
       accessoryClothLayer: 19
     };
 
-    // 特殊套裝圖層順序規則：陣列越後面，z-index 越高（同組同時出現 >= 2 件時生效）
+    // 記錄各服裝圖層目前穿的是哪張素材（用於特殊套裝疊層順序比對）
+    const layerSourceTracker = {
+      backClothLayer: "",
+      shoesClothLayer: "",
+      skirtClothLayer: "",
+      topClothLayer: "",
+      dressClothLayer: "",
+      accessoryClothLayer: ""
+    };
+
+    // 記錄各服裝圖層目前穿的是哪張素材（用於 02-14 / 02-15 / 02-16 特殊疊層順序）
+    // 特殊套裝圖層順序規則：使用完整路徑避免跨年份（如 2014 vs 2015）撞檔名
     const SPECIAL_OUTFIT_LAYERING_RULES = [
-      ["02-14.PNG", "02-15.PNG", "02-16.PNG"]
-      // 以後新增特殊套裝只要在這裡加一行，例如：
-      // ["03-01.PNG", "03-02.PNG", "03-03.PNG"]
+      [
+        "衣服/aikatsu/2014第2彈/上衣/02-14.PNG",
+        "衣服/aikatsu/2014第2彈/裙子/02-15.PNG",
+        "衣服/aikatsu/2014第2彈/鞋子/02-16.PNG"
+      ]
+      // 以後新增特殊套裝只要寫完整路徑，例如：
+      // [
+      //   "衣服/aikatsu/2015第2彈/上衣/02-14.PNG",
+      //   "衣服/aikatsu/2015第2彈/裙子/02-15.PNG"
+      // ]
     ];
+
+    function normalizeAssetPath(path) {
+      return String(path || "")
+        .trim()
+        .replace(/\\/g, "/")
+        .replace(/^\.\//, "")
+        .replace(/^\/+/, "")
+        .toLowerCase();
+    }
 
     function syncSpecialOutfitZIndex() {
       // 1. 先恢復所有圖層的預設 z-index
@@ -352,16 +370,19 @@
         .map((id) => ({
           id,
           el: document.getElementById(id),
-          rawSrc: layerSourceTracker[id] || ""
+          normSrc: normalizeAssetPath(layerSourceTracker[id] || "")
         }))
-        .filter(({ el, rawSrc }) => el && !el.classList.contains("hidden") && el.getAttribute("src") && rawSrc);
+        .filter(({ el, normSrc }) => el && !el.classList.contains("hidden") && el.getAttribute("src") && normSrc);
 
-      // 3. 逐組套用特殊套裝順序規則
+      // 3. 逐組套用特殊套裝順序規則（精準比對完整路徑）
       let nextZ = 30;
-      SPECIAL_OUTFIT_LAYERING_RULES.forEach((orderedFiles) => {
-        const matchedGroups = orderedFiles.map((fileName) =>
-          activeLayers.filter(({ rawSrc }) => rawSrc.includes(fileName)).map(({ el }) => el)
-        );
+      SPECIAL_OUTFIT_LAYERING_RULES.forEach((orderedPaths) => {
+        const matchedGroups = orderedPaths.map((rulePath) => {
+          const normRule = normalizeAssetPath(rulePath);
+          return activeLayers
+            .filter(({ normSrc }) => normSrc === normRule || normSrc.endsWith("/" + normRule))
+            .map(({ el }) => el);
+        });
 
         const activeGroupCount = matchedGroups.filter((group) => group.length > 0).length;
         if (activeGroupCount >= 2) {
