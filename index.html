@@ -92,6 +92,7 @@
       border-radius: 18px;
       overflow: hidden;
       background: #000;
+      z-index: 2;
     }
     #qrVideo {
       width: 100%;
@@ -103,8 +104,8 @@
     .scanned-overlay {
       position: absolute;
       inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.6);
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -178,11 +179,11 @@
     <!-- P.3：掃描畫面（鏡頭與 jsQR 掃描邏輯完全保留不變） -->
     <section id="pageScan" class="app-page hidden bg-black flex flex-col items-center justify-between p-5">
       <!-- 底層鏡頭（直接透過背景掃描.PNG 挖好的洞露出來，不再另外挖框） -->
-      <div id="qrReader" class="absolute inset-0 w-full h-full" style="z-index: 1;">
+      <div id="qrReader" style="z-index: 2;">
         <video id="qrVideo" playsinline autoplay muted class="w-full h-full object-cover"></video>
         <canvas id="qrCanvas" class="hidden"></canvas>
       </div>
-      <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none" style="z-index: 2;">
+      <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none" style="z-index: 5;">
         正在啟動鏡頭...
       </div>
       <!-- 疊在鏡頭上方的背景掃描圖（使用你挖好的洞）、編筐、橫幅與掃描裝飾 -->
@@ -207,7 +208,7 @@
       </div>
 
       <!-- P.3-1：出卡遮罩 -->
-      <div id="scannedCardOverlay" class="scanned-overlay hidden" onclick="closeScannedOverlay()">
+      <div id="scannedCardOverlay" class="scanned-overlay hidden" style="z-index: 100;" onclick="closeScannedOverlay()">
         <div class="flex flex-col items-center gap-3 w-full px-6">
           <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" onerror="handleScannedCardError(this)" />
           <div id="scannedResultText" class="text-white text-xs font-bold bg-black/75 px-4 py-2 rounded-full max-w-[90%] truncate hidden"></div>
