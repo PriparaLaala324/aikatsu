@@ -324,14 +324,21 @@
       accessoryClothLayer: 19
     };
 
+    // 特殊套裝圖層順序規則：陣列越後面，z-index 越高（同組同時出現 >= 2 件時生效）
+    const SPECIAL_OUTFIT_LAYERING_RULES = [
+      ["02-14.PNG", "02-15.PNG", "02-16.PNG"]
+      // 以後新增特殊套裝只要在這裡加一行，例如：
+      // ["03-01.PNG", "03-02.PNG", "03-03.PNG"]
+    ];
+
     function syncSpecialOutfitZIndex() {
-      // 先恢復所有圖層的預設 z-index
+      // 1. 先恢復所有圖層的預設 z-index
       Object.entries(DEFAULT_LAYER_Z_INDEX).forEach(([id, z]) => {
         const el = document.getElementById(id);
         if (el) el.style.zIndex = String(z);
       });
 
-      // 收集目前有顯示的 02-14 / 02-15 / 02-16 圖層
+      // 2. 收集目前有顯示的圖層
       const trackedIds = [
         "backClothLayer",
         "shoesClothLayer",
@@ -341,31 +348,30 @@
         "accessoryClothLayer"
       ];
 
-      const present = {
-        "02-14": [],
-        "02-15": [],
-        "02-16": []
-      };
+      const activeLayers = trackedIds
+        .map((id) => ({
+          id,
+          el: document.getElementById(id),
+          rawSrc: layerSourceTracker[id] || ""
+        }))
+        .filter(({ el, rawSrc }) => el && !el.classList.contains("hidden") && el.getAttribute("src") && rawSrc);
 
-      trackedIds.forEach((id) => {
-        const el = document.getElementById(id);
-        const rawSrc = layerSourceTracker[id] || "";
-        if (!el || el.classList.contains("hidden") || !el.getAttribute("src")) return;
-        if (rawSrc.includes("02-14.PNG")) present["02-14"].push(el);
-        if (rawSrc.includes("02-15.PNG")) present["02-15"].push(el);
-        if (rawSrc.includes("02-16.PNG")) present["02-16"].push(el);
-      });
+      // 3. 逐組套用特殊套裝順序規則
+      let nextZ = 30;
+      SPECIAL_OUTFIT_LAYERING_RULES.forEach((orderedFiles) => {
+        const matchedGroups = orderedFiles.map((fileName) =>
+          activeLayers.filter(({ rawSrc }) => rawSrc.includes(fileName)).map(({ el }) => el)
+        );
 
-      // 若三者同時存在，強制 02-14 < 02-15 < 02-16；若任兩者存在也維持相同相對大小
-      const activeCodes = ["02-14", "02-15", "02-16"].filter((code) => present[code].length > 0);
-      if (activeCodes.length >= 2) {
-        let nextZ = 30;
-        ["02-14", "02-15", "02-16"].forEach((code) => {
-          present[code].forEach((el) => {
-            el.style.zIndex = String(nextZ++);
+        const activeGroupCount = matchedGroups.filter((group) => group.length > 0).length;
+        if (activeGroupCount >= 2) {
+          matchedGroups.forEach((group) => {
+            group.forEach((el) => {
+              el.style.zIndex = String(nextZ++);
+            });
           });
-        });
-      }
+        }
+      });
     }
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
