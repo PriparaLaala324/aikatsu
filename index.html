@@ -215,7 +215,7 @@
       <!-- P.3-1：出卡遮罩 -->
       <div id="scannedCardOverlay" class="scanned-overlay hidden" style="z-index: 100;" onclick="closeScannedOverlay()">
         <div class="flex flex-col items-center gap-3 w-full px-4">
-          <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" onerror="handleScannedCardError(this)" />
+          <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" />
           <div id="scannedResultText" class="text-white text-xs font-bold bg-black/75 px-4 py-2 rounded-full max-w-[90%] truncate hidden"></div>
           <span class="text-white/80 text-xs mt-1">點擊卡片返回試衣間</span>
         </div>
@@ -373,9 +373,20 @@
 
     function closeScannedOverlay(goToFitting = true) {
       document.getElementById("scannedCardOverlay").classList.add("hidden");
-      document.getElementById("scannedResultText").classList.add("hidden");
+      const textEl = document.getElementById("scannedResultText");
+      if (textEl) {
+        textEl.textContent = "";
+        textEl.classList.add("hidden");
+      }
       const img = document.getElementById("scannedCardImg");
-      if (img) img.classList.remove("slide-up-animate");
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.classList.remove("slide-up-animate");
+        img.style.animation = "none";
+        img.style.transform = "translate3d(0, 120%, 0) scale(0.92)";
+        img.style.opacity = "0";
+      }
       if (goToFitting) {
         switchAppPage("fitting");
       }
@@ -498,6 +509,52 @@
       }
     }
 
+    function presentScannedCard(img, overlay, textEl, targetSrc, fallbackText = "") {
+      return new Promise((resolve) => {
+        if (textEl) {
+          textEl.textContent = fallbackText;
+          textEl.classList.add("hidden");
+        }
+
+        overlay.classList.add("hidden");
+        img.classList.remove("slide-up-animate");
+        img.style.animation = "none";
+        img.style.transform = "translate3d(0, 120%, 0) scale(0.92)";
+        img.style.opacity = "0";
+
+        let settled = false;
+        const startSlideUp = () => {
+          if (settled) return;
+          settled = true;
+          img.onload = null;
+          img.onerror = null;
+
+          overlay.classList.remove("hidden");
+          void img.offsetWidth;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              img.style.animation = "";
+              img.style.transform = "";
+              img.style.opacity = "";
+              img.classList.add("slide-up-animate");
+              resolve();
+            });
+          });
+        };
+
+        img.onload = startSlideUp;
+        img.onerror = () => {
+          handleScannedCardError(img);
+          startSlideUp();
+        };
+
+        img.src = targetSrc;
+        if (img.complete && img.naturalWidth > 0) {
+          startSlideUp();
+        }
+      });
+    }
+
     async function applyScannedOutfit(rawText) {
       const code = (rawText || "").trim();
       const img = document.getElementById("scannedCardImg");
@@ -511,25 +568,7 @@
       }
 
       if (matchedEntry) {
-        // 重新掛載破圖保底，並強制重置動畫狀態以確保每次刷卡都會由下往上滑出
-        img.onerror = () => handleScannedCardError(img);
-        img.classList.remove("slide-up-animate");
-        img.style.animation = "none";
-        img.style.transform = "translateY(110%) scale(0.92)";
-        img.style.opacity = "0";
-        img.src = matchedEntry.card;
-        textEl.textContent = `已換上：${matchedEntry.name}`;
-        textEl.classList.remove("hidden");
-        overlay.classList.remove("hidden");
-        void img.offsetWidth;
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            img.style.animation = "";
-            img.style.transform = "";
-            img.style.opacity = "";
-            img.classList.add("slide-up-animate");
-          });
-        });
+        await presentScannedCard(img, overlay, textEl, matchedEntry.card, "");
 
         const cleanOutfit = await removeBlackBackgroundFromImage(matchedEntry.outfit, 24);
         const cleanBackOutfit = matchedEntry.backOutfit
@@ -560,24 +599,13 @@
         return;
       }
 
-      img.onerror = () => handleScannedCardError(img);
-      img.classList.remove("slide-up-animate");
-      img.style.animation = "none";
-      img.style.transform = "translateY(110%) scale(0.92)";
-      img.style.opacity = "0";
-      img.src = "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected";
-      textEl.textContent = code ? `掃到未知 QR：${code}` : "未讀取到 QR 內容";
-      textEl.classList.remove("hidden");
-      overlay.classList.remove("hidden");
-      void img.offsetWidth;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          img.style.animation = "";
-          img.style.transform = "";
-          img.style.opacity = "";
-          img.classList.add("slide-up-animate");
-        });
-      });
+      await presentScannedCard(
+        img,
+        overlay,
+        textEl,
+        "https://placehold.co/300x420/ec4899/ffffff?text=QR+Detected",
+        ""
+      );
     }
 
     async function initStageAssets() {
