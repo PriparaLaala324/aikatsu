@@ -208,13 +208,68 @@
       shoes: ["初始鞋子.PNG", "初始鞋子.png", "衣服/初始鞋子.PNG", "素材/初始鞋子.PNG"]
     };
 
-    // QR Code 對照表
+    // QR Code 對照表（只填前面的英數編號即可，掃到整串時會自動比對是否包含）
     const QR_CARD_MAP = {
-      "B008ZZ200C4RnpCCtmlTQ": {
+      "B007": {
+        name: "02-07",
+        category: "dress",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-07_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-07.PNG"
+      },
+      "B008": {
         name: "02-08",
         category: "top",
         card: "卡片/aikatsu/2014第2彈/上衣/02-08_card.PNG",
         outfit: "衣服/aikatsu/2014第2彈/上衣/02-08.PNG"
+      },
+      "B009": {
+        name: "02-09",
+        category: "bottom",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-09_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-09.PNG"
+      },
+      "B010": {
+        name: "02-10",
+        category: "shoes",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-10_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-10.PNG"
+      },
+      "B014": {
+        name: "02-14",
+        category: "top",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-14_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-14.PNG"
+      },
+      "B015": {
+        name: "02-15",
+        category: "bottom",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-15_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-15.PNG"
+      },
+      "B016": {
+        name: "02-16",
+        category: "shoes",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-16_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-16.PNG",
+        backOutfit: "衣服/aikatsu/2014第2彈/洋裝/02-16_back.PNG"
+      },
+      "B017": {
+        name: "02-17",
+        category: "top",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-17_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-17.PNG"
+      },
+      "B018": {
+        name: "02-18",
+        category: "bottom",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-18_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-18.PNG"
+      },
+      "B019": {
+        name: "02-19",
+        category: "shoes",
+        card: "卡片/aikatsu/2014第2彈/上衣/02-19_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/上衣/02-19.PNG"
       }
     };
 
@@ -499,7 +554,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("scanCardTrigger").addEventListener("click", () => {
         if (isScanning) stopQrScanner();
-        applyScannedOutfit("http://aikatsu.com/qr/id=B008ZZ200C4RnpCCtmlTQ");
+        applyScannedOutfit("B008");
       });
       initStageAssets();
     });
