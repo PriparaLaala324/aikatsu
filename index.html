@@ -500,18 +500,28 @@
         });
 
         const cleanOutfit = await removeBlackBackgroundFromImage(matchedEntry.outfit, 24);
+        const cleanBackOutfit = matchedEntry.backOutfit
+          ? await removeBlackBackgroundFromImage(matchedEntry.backOutfit, 24)
+          : null;
+
         if (matchedEntry.category === "dress") {
           setLayerImage("topClothLayer", null, false);
           setLayerImage("skirtClothLayer", null, false);
           setLayerImage("dressClothLayer", cleanOutfit, true);
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
         } else if (matchedEntry.category === "top") {
           setLayerImage("dressClothLayer", null, false);
           setLayerImage("topClothLayer", cleanOutfit, true);
-        } else if (matchedEntry.category === "skirt") {
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
+        } else if (matchedEntry.category === "skirt" || matchedEntry.category === "bottom") {
           setLayerImage("dressClothLayer", null, false);
           setLayerImage("skirtClothLayer", cleanOutfit, true);
+          setLayerImage("backClothLayer", cleanBackOutfit, !!cleanBackOutfit);
         } else if (matchedEntry.category === "shoes") {
           setLayerImage("shoesClothLayer", cleanOutfit, true);
+          if (cleanBackOutfit) {
+            setLayerImage("backClothLayer", cleanBackOutfit, true);
+          }
         } else if (matchedEntry.category === "accessory") {
           setLayerImage("accessoryClothLayer", cleanOutfit, true);
         }
