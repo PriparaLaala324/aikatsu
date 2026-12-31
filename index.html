@@ -31,26 +31,26 @@
       height: 100dvh;
       max-height: 920px;
       background: linear-gradient(180deg, #fce7f3 0%, #fbcfe8 100%);
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-    .app-page {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-    .app-page.hidden {
-      display: none !important;
-    }
-    /* 素材背景與編筐疊層（不攔截點擊） */
+    /* 素材背景與編筐疊層（放大一點以蓋滿四周透明邊緣，不露出粉紅底色，且不攔截點擊） */
     .bg-decor-layer {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transform: scale(1.09);
+      transform-origin: center center;
+      pointer-events: none;
+    }
+    .bg-banner-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top center;
+      transform: translateY(-2%) scale(1.05);
+      transform-origin: top center;
       pointer-events: none;
     }
     .back-btn-img {
@@ -140,7 +140,7 @@
       <!-- 背景與編筐 -->
       <img src="素材/背景.PNG" alt="背景" class="bg-decor-layer" style="z-index: 1;" />
       <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 25;" />
-      <img src="素材/掃描卡片橫幅.PNG" alt="橫幅" class="bg-decor-layer" style="z-index: 26; object-fit: contain; object-position: top center;" />
+      <img src="素材/掃描卡片橫幅.PNG" alt="橫幅" class="bg-banner-layer" style="z-index: 26;" />
 
       <div class="character-stage">
         <div id="characterStage" class="character-stage-inner">
@@ -175,7 +175,7 @@
       <!-- 疊在鏡頭上方的背景掃描圖（使用你挖好的洞）、編筐與橫幅 -->
       <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 10;" />
       <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 15;" />
-      <img src="素材/掃描卡片橫幅.PNG" alt="掃描卡片橫幅" class="bg-decor-layer" style="z-index: 16; object-fit: contain; object-position: top center;" />
+      <img src="素材/掃描卡片橫幅.PNG" alt="掃描卡片橫幅" class="bg-banner-layer" style="z-index: 16;" />
 
       <div class="w-full flex items-center justify-between z-20">
         <button type="button" onclick="switchAppPage('fitting')" class="p-1 active:scale-95 transition" aria-label="返回試衣間">
