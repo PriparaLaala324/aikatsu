@@ -159,7 +159,6 @@
           📷 掃描卡片 QR Code
         </button>
       </div>
-      <div id="assetErrorBanner" class="hidden absolute top-3 left-3 right-3 z-50 bg-black/80 text-amber-200 text-[11px] px-3 py-2 rounded-xl border border-amber-400/50" onclick="this.classList.add('hidden')"></div>
     </section>
 
     <!-- P.3：掃描畫面（鏡頭與 jsQR 掃描邏輯完全保留不變） -->
@@ -196,7 +195,7 @@
       <!-- P.3-1：出卡遮罩 -->
       <div id="scannedCardOverlay" class="scanned-overlay hidden" onclick="closeScannedOverlay()">
         <div class="flex flex-col items-center gap-3 w-full px-6">
-          <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" />
+          <img id="scannedCardImg" alt="掃描到的卡片" class="scanned-card-img" onerror="handleScannedCardError(this)" />
           <div id="scannedResultText" class="text-white text-xs font-bold bg-black/75 px-4 py-2 rounded-full max-w-[90%] truncate hidden"></div>
           <span class="text-white/80 text-xs mt-1">點擊卡片返回試衣間</span>
         </div>
@@ -218,8 +217,8 @@
       "B007": {
         name: "02-07",
         category: "dress",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-07_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-07.PNG"
+        card: "卡片/aikatsu/2014第2彈/洋裝/02-07_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/洋裝/02-07.PNG"
       },
       "B008": {
         name: "02-08",
@@ -230,14 +229,14 @@
       "B009": {
         name: "02-09",
         category: "bottom",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-09_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-09.PNG"
+        card: "卡片/aikatsu/2014第2彈/裙子/02-09_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/裙子/02-09.PNG"
       },
       "B010": {
         name: "02-10",
         category: "shoes",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-10_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-10.PNG"
+        card: "卡片/aikatsu/2014第2彈/鞋子/02-10_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/鞋子/02-10.PNG"
       },
       "B014": {
         name: "02-14",
@@ -248,14 +247,14 @@
       "B015": {
         name: "02-15",
         category: "bottom",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-15_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-15.PNG"
+        card: "卡片/aikatsu/2014第2彈/裙子/02-15_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/裙子/02-15.PNG"
       },
       "B016": {
         name: "02-16",
         category: "shoes",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-16_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-16.PNG",
+        card: "卡片/aikatsu/2014第2彈/鞋子/02-16_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/鞋子/02-16.PNG",
         backOutfit: "衣服/aikatsu/2014第2彈/洋裝/02-16_back.PNG"
       },
       "B017": {
@@ -267,14 +266,14 @@
       "B018": {
         name: "02-18",
         category: "bottom",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-18_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-18.PNG"
+        card: "卡片/aikatsu/2014第2彈/裙子/02-18_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/裙子/02-18.PNG"
       },
       "B019": {
         name: "02-19",
         category: "shoes",
-        card: "卡片/aikatsu/2014第2彈/上衣/02-19_card.PNG",
-        outfit: "衣服/aikatsu/2014第2彈/上衣/02-19.PNG"
+        card: "卡片/aikatsu/2014第2彈/鞋子/02-19_card.PNG",
+        outfit: "衣服/aikatsu/2014第2彈/鞋子/02-19.PNG"
       }
     };
 
@@ -282,18 +281,17 @@
     let scanRafId = null;
     let isScanning = false;
     let isHandlingScan = false;
-    const failedAssets = new Set();
+
+    function handleScannedCardError(imgEl) {
+      if (!imgEl) return;
+      // 避免破圖方塊卡在畫面中央，改顯示可辨識的提示卡面
+      imgEl.onerror = null;
+      imgEl.src = "https://placehold.co/300x420/f472b6/ffffff?text=Card+Not+Found";
+    }
 
     function handleAssetError(imgEl) {
       if (!imgEl) return;
-      const src = imgEl.getAttribute("src") || "";
-      if (!src || failedAssets.has(src)) return;
-      failedAssets.add(src);
-      const banner = document.getElementById("assetErrorBanner");
-      if (banner) {
-        banner.textContent = `找不到圖片（點此關閉）：${Array.from(failedAssets).join("、")}`;
-        banner.classList.remove("hidden");
-      }
+      imgEl.onerror = null;
     }
 
     function resolveFirstAvailableImage(candidates, fallback = null) {
