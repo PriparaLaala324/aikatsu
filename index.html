@@ -31,6 +31,8 @@
       height: 100dvh;
       max-height: 920px;
       background: linear-gradient(180deg, #fce7f3 0%, #fbcfe8 100%);
+      overflow: hidden;
+    }
     /* 素材背景與編筐疊層（放大一點以蓋滿四周透明邊緣，不露出粉紅底色，且不攔截點擊） */
     .bg-decor-layer {
       position: absolute;
@@ -161,6 +163,7 @@
       </div>
       <div id="scanStatusHint" class="absolute inset-0 flex items-center justify-center text-center text-white/80 text-sm font-bold p-4 pointer-events-none" style="z-index: 2;">
         正在啟動鏡頭...
+      </div>
       <!-- 疊在鏡頭上方的背景掃描圖（使用你挖好的洞）、編筐、橫幅與掃描裝飾 -->
       <img src="素材/背景掃描.PNG" alt="掃描背景" class="bg-decor-layer" style="z-index: 10;" />
       <img src="素材/編筐.PNG" alt="編筐" class="bg-decor-layer" style="z-index: 15;" />
